@@ -58,6 +58,12 @@ nav a:hover{transform:translateY(-2px);box-shadow:0 6px 18px #0003}nav a:active{
 .pw{display:flex;flex-direction:column;gap:6px}.hint{font-size:.8rem;white-space:pre-wrap}
 .preview{width:96px;height:96px;object-fit:cover;border-radius:10px;align-self:center}.preview[hidden]{display:none}
 .code{font-size:1.15rem;padding:14px;border-radius:12px;border:1px dashed var(--edge);background:var(--card);overflow-wrap:anywhere;user-select:all}
+textarea,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:10px 16px;width:100%;min-height:46px}
+label>input{width:100%;margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.banner{width:100%;height:180px;object-fit:cover;border-radius:16px}
+.book.pic{background-size:cover;background-position:center;color:#fff}
+dialog{max-height:90vh;overflow:auto}
 </style></head><body>
 <header id="top"></header><main id="app"></main>
 <div id="bar" aria-hidden="true"><div id="line"></div><div id="glow"></div></div>
@@ -150,7 +156,8 @@ async function home(){
   const {mine,shared}=await api('/lists');
   const create=async name=>go('list='+(await api('/lists','POST',{name})).id);
   const slot=el=>h('div',{className:'slot'},el);
-  const book=l=>{const b=h('button',{className:'book',textContent:l.name,onclick:()=>go('list='+l.id)});b.style.backgroundColor=tint(l.id);return slot(b)};
+  const book=l=>{const b=h('button',{className:'book',textContent:l.name,onclick:()=>go('list='+l.id)});b.style.backgroundColor=tint(l.id);
+    if(l.thumb){b.style.backgroundImage=`linear-gradient(#0000 40%,#000b),url(${l.thumb})`;b.classList.add('pic')}return slot(b)};
   const d=sheet('New wishlist',form('Create',[input('name','Name your wishlist',{required:true,maxLength:80})],f=>create(f.name.value)),
     h('div',{className:'row'},...['Birthday','Holidays','Wedding'].map(n=>btn(n,()=>create(n)))));
   show('home',h('h1',{textContent:'Your library'}),
@@ -161,24 +168,55 @@ const shrink=async file=>{
   const b=await createImageBitmap(file),s=Math.min(1,800/Math.max(b.width,b.height)),c=h('canvas',{width:b.width*s,height:b.height*s}),x=c.getContext('2d');
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8);
 };
+const CATS=['Clothes','Tech','Books','Games & toys','Home','Gift card','Other'];
+const EXTRAS=[['shirt','Shirt size'],['pants','Pants size'],['shoes','Shoe size'],['ring','Ring size'],['colors','Favorite colors'],['notes','Anything else']];
+let view={};
 async function list(id){
   const d=await api('/lists/'+id);
-  const act=(path,method,msg)=>async()=>{try{await api(path,method);toast(msg)}finally{await list(id)}};
-  const cards=d.items.map(i=>{
-    const cover=i.image?h('img',{src:i.image,alt:'',className:'cover',referrerPolicy:'no-referrer'}):h('div',{className:'cover',textContent:[...i.title][0]});
-    if(!i.image)cover.style.background=tint(i.id);
-    return h('div',{className:'gift'},cover,h('strong',{textContent:i.title}),i.price&&h('p',{textContent:i.price}),
-      i.link&&h('a',{href:i.link,textContent:'View link',target:'_blank',rel:'noopener noreferrer'}),
-      d.owner?btn('Remove',async()=>{if(confirm('Remove this gift?'))await act('/items/'+i.id,'DELETE','Gift removed')()},'quiet')
-      :i.claim==='you'?btn('Unclaim',act('/items/'+i.id+'/claim','DELETE','Unclaimed'))
-      :i.claim?h('p',{textContent:'Already claimed'})
-      :btn('Claim gift',act('/items/'+i.id+'/claim','POST','It’s yours to give 🎁'),'main'));
-  });
-  let add=false,dialog=false;
+  if(view.id!==id)view={id,tab:'Gifts',cat:''};
+  const reload=()=>list(id);
+  const act=(path,method,msg)=>async()=>{try{await api(path,method);toast(msg)}finally{await reload()}};
+  const chips=(names,key,label=n=>n)=>h('div',{className:'chips'},...names.map(n=>btn(label(n),()=>{view[key]=n;return reload()},view[key]===n?'main':'')));
+  const download=()=>{
+    const data={format:'aprycol-wishlist',version:1,name:d.name,description:d.description,extras:d.extras,
+      gifts:d.items.map(({title,link,price,category,image})=>({title,link,price,category,image}))};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+    h('a',{href:url,download:(d.name.replace(/[\\/:*?"<>|]/g,'').trim()||'list')+'.wishlist'}).click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  let body,dialogs=[];
+  if(view.tab==='Extras'){
+    body=d.owner?[h('p',{textContent:'Anyone with your share link can see these.'}),
+      form('Save extras',EXTRAS.map(([k,t])=>h('label',{},t,input(k,t,{value:d.extras[k]||'',maxLength:300}))),async f=>{
+        await api('/lists/'+id,'POST',{extras:Object.fromEntries(EXTRAS.map(([k])=>[k,f.elements[k].value]))});await reload();toast('Saved')})]
+    :EXTRAS.filter(([k])=>d.extras[k]).map(([k,t])=>h('div',{className:'opt'},h('span',{textContent:t}),h('strong',{textContent:d.extras[k]})));
+    if(!body.length)body=[h('p',{textContent:'No extras yet.'})];
+  }else{
+    const used=CATS.filter(c=>d.items.some(i=>i.category===c));
+    if(!used.includes(view.cat))view.cat='';
+    const cards=d.items.filter(i=>!view.cat||i.category===view.cat).map(i=>{
+      const card=i.category==='Gift card';
+      const cover=i.image?h('img',{src:i.image,alt:'',className:'cover',referrerPolicy:'no-referrer'}):h('div',{className:'cover',textContent:card?'💳':[...i.title][0]});
+      if(!i.image)cover.style.background=tint(i.id);
+      return h('div',{className:'gift'},cover,h('strong',{textContent:i.title}),
+        (i.price||i.category)&&h('p',{textContent:[i.category,i.price].filter(Boolean).join(' · ')}),
+        i.link&&h('a',{href:i.link,textContent:'View link',target:'_blank',rel:'noopener noreferrer'}),
+        d.owner?btn('Remove',async()=>{if(confirm('Remove this gift?'))await act('/items/'+i.id,'DELETE','Gift removed')()},'quiet')
+        :i.claim==='you'?btn('Unclaim',act('/items/'+i.id+'/claim','DELETE','Unclaimed'))
+        :i.claim?h('p',{textContent:'Already claimed'})
+        :btn('Claim gift',act('/items/'+i.id+'/claim','POST','It’s yours to give 🎁'),'main'));
+    });
+    body=[used.length>1&&chips(['',...used],'cat',n=>n||'All'),h('div',{className:'gifts'},...cards),
+      !cards.length&&h('p',{textContent:d.owner?'Add your first gift above.':'No gifts yet.'})];
+  }
   if(d.owner){
     let found='';
     const title=input('title','Name of the gift',{maxLength:120}),link=input('link','Link (https://…)',{type:'url',maxLength:1000}),
-      price=input('price','Price',{maxLength:30}),file=h('input',{type:'file',accept:'image/*',ariaLabel:'Photo'}),preview=h('img',{className:'preview',alt:'',hidden:true,referrerPolicy:'no-referrer'});
+      price=input('price','Price',{maxLength:30}),file=h('input',{type:'file',accept:'image/*',ariaLabel:'Photo'}),
+      preview=h('img',{className:'preview',alt:'',hidden:true,referrerPolicy:'no-referrer'}),
+      cat=h('select',{ariaLabel:'Category'},h('option',{value:'',textContent:'No category'}),...CATS.map(c=>h('option',{textContent:c}))),
+      note=h('p',{textContent:'Enter a name or link, and AI can try the rest.'});
+    cat.onchange=()=>{const card=cat.value==='Gift card';title.placeholder=card?'Which store?':'Name of the gift';price.placeholder=card?'Amount':'Price';
+      note.textContent=card?'Never add a gift card number or PIN.':'Enter a name or link, and AI can try the rest.'};
     const fill=btn('✨ Fill in the blanks',async()=>{
       fill.disabled=true;fill.textContent='Looking…';
       try{const r=await api('/autofill','POST',{title:title.value,link:link.value});
@@ -186,21 +224,28 @@ async function list(id){
         if(r.image&&!file.files[0]){found=preview.src=r.image;preview.hidden=false}
         toast('Check the details, then save')}
       finally{fill.disabled=false;fill.textContent='✨ Fill in the blanks'}});
-    dialog=sheet('Add a gift',h('p',{textContent:'Enter a name or link, and AI can try the rest.'}),form('Save gift',[title,link,price,file,preview,fill],async()=>{
+    const addBox=sheet('Add a gift',note,form('Save gift',[cat,title,link,price,file,preview,fill],async()=>{
       if(!title.value.trim())throw Error('Add a name, or tap Fill in the blanks.');
       const img=file.files[0];
-      await api('/lists/'+id+'/items','POST',{title:title.value,link:link.value,price:price.value,image:img?await shrink(img):found});
-      await list(id);toast('Gift added')}));
-    add=btn('+ Add gift',()=>dialog.showModal(),'main');
+      await api('/lists/'+id+'/items','POST',{title:title.value,link:link.value,price:price.value,category:cat.value,image:img?await shrink(img):found});
+      view.tab='Gifts';view.cat='';await reload();toast('Gift added')}));
+    const editBox=sheet('Edit details',form('Save',[h('textarea',{name:'description',ariaLabel:'Description',placeholder:'Description',maxLength:500,rows:3,value:d.description}),
+      h('label',{},'Thumbnail',h('input',{type:'file',name:'thumb',accept:'image/*'}))],async f=>{
+        const img=f.thumb.files[0];
+        await api('/lists/'+id,'POST',{description:f.description.value,thumb:img?await shrink(img):''});await reload();toast('Saved')}));
+    dialogs=[addBox,editBox];
   }
   show('list'+id,
-    h('div',{},h('h1',{textContent:d.name}),h('p',{textContent:d.owner?'Claims stay hidden from you.':'Shared by '+d.by})),
-    h('div',{className:'row'},btn('‹ Library',()=>go(''),'quiet'),
-      btn('Share',async()=>{await navigator.clipboard.writeText(location.href);toast('Link copied')},'main')),
-    add,
-    h('div',{className:'gifts'},...cards),
-    !cards.length&&h('p',{textContent:d.owner?'Add your first gift above.':'No gifts yet.'}),
-    d.owner&&btn('Delete wishlist',async()=>{if(confirm('Delete this whole wishlist?')){await api('/lists/'+id,'DELETE');go('')}},'quiet'),dialog);
+    d.thumb&&h('img',{src:d.thumb,alt:'',className:'banner'}),
+    h('div',{},h('h1',{textContent:d.name}),d.description&&h('p',{textContent:d.description}),h('p',{textContent:d.owner?'Claims stay hidden from you.':'Shared by '+d.by})),
+    h('div',{className:'chips'},btn('‹ Library',()=>go(''),'quiet'),
+      btn('Share',async()=>{await navigator.clipboard.writeText(location.href);toast('Link copied')}),
+      d.owner&&btn('Edit',()=>dialogs[1].showModal()),btn('Download',download)),
+    chips(['Gifts','Extras'],'tab'),
+    d.owner&&view.tab==='Gifts'&&btn('+ Add gift',()=>dialogs[0].showModal(),'main'),
+    ...body,
+    d.owner&&btn('Delete wishlist',async()=>{if(confirm('Delete this whole wishlist?')){await api('/lists/'+id,'DELETE');go('')}},'quiet'),
+    ...dialogs);
 }
 const prefs=()=>document.body.classList.toggle('still',!!get(localStorage,'still'));
 function settings(){
@@ -228,7 +273,7 @@ terms:['Terms of Service',[
 ['Your legal rights','Some places do not allow these limits. Nothing here removes rights that the law says cannot be waived.'],
 ['Changes and closing accounts','We may change the service or these terms, and may remove content or accounts that break them. You can delete your account in Settings.'],...CONTACT]],
 privacy:['Privacy Policy',[
-['What we collect','Your username, your email address or phone number, salted or hashed forms of your password and recovery code (not the originals), your wishlists, gifts, links, photos and claims, which shared lists you open, and the date you agreed to these policies. Failed logins are counted to protect accounts.'],
+['What we collect','Your wishlist descriptions, thumbnails, sizes and other extras, your username, your email address or phone number, salted or hashed forms of your password and recovery code (not the originals), your wishlists, gifts, links, photos and claims, which shared lists you open, and the date you agreed to these policies. Failed logins are counted to protect accounts.'],
 ['How we use it','Only to run and protect SmartList. We do not sell your data or show ads.'],
 ['Who can see it','People with an account and your share link see your list, username and gifts. They see whether a gift is claimed. SmartList does not show claims to the list’s maker.'],
 ['Services we rely on','Cloudflare runs our server and database. GitHub Pages hosts the website. hCaptcha checks that you are human and receives your IP address and browser information. Cloudflare Workers AI processes gift names, links and product page text when you use Fill in the blanks. Photos found that way load from the store’s own site. Google Fonts supplies our font and receives your IP address. Each handles data under its own policy.'],
