@@ -301,8 +301,11 @@ function settings(){
     onchange:e=>{if(e.target.checked!==flip)localStorage.setItem(key,'1');else localStorage.removeItem(key);prefs();settings()}}));
   show('settings',h('h1',{textContent:'Settings'}),toggle('Animations','still',true),toggle('Show clock','clock',false),btn('Back',()=>go('')));
 }
-function account(){
+async function account(){
+  const me=await api('/me').catch(()=>({}));
   show('account',h('h1',{textContent:'Accounts Centre'}),
+    me.name&&h('p',{textContent:'Signed in as '+me.name+(me.contact?' · '+me.contact:'')}),
+    btn('Open SmartList',()=>location.assign(MAIN),'main'),
     h('h2',{textContent:'Email or phone'}),contactForm('Save contact',()=>toast('Saved')),
     h('h2',{textContent:'Change password'}),
     form('Save password',[pass('old','Current password'),newPass('next','New password')],async f=>{await api('/password','POST',{old:f.old.value,next:f.next.value});f.reset();toast('Password saved')}),
@@ -346,7 +349,7 @@ terms:['Terms of Service',[
 ['Your legal rights','Some places do not allow these limits. Nothing here removes rights that the law says cannot be waived.'],
 ['Changes and closing accounts','We may change the service or these terms, and may remove content or accounts that break them. You can delete your account in Settings.'],...CONTACT]],
 privacy:['Privacy Policy',[
-['What we collect','Your wishlist descriptions, thumbnails, sizes and other extras, your username, your email address or phone number, salted or hashed forms of your password and recovery code (not the originals), your wishlists, gifts, links, photos and claims, which shared lists you open, and the date you agreed to these policies. Failed logins are counted to protect accounts.'],
+['What we collect','Your wishlist descriptions, thumbnails, sizes and other extras, your profile picture, your username, your email address or phone number, salted or hashed forms of your password and recovery code (not the originals), your wishlists, gifts, links, photos and claims, which shared lists you open, and the date you agreed to these policies. Failed logins are counted to protect accounts.'],
 ['How we use it','Only to run and protect SmartList. We do not sell your data or show ads.'],
 ['Who can see it','People with an account and your share link see your list, username and gifts. They see whether a gift is claimed. Other people with access can see the username of whoever claimed a gift. SmartList does not show claims to the list’s maker. Guests can view unprotected lists without an account; their guest name stays in their browser.'],
 ['Services we rely on','Cloudflare runs our server and database. GitHub Pages hosts the website. hCaptcha checks that you are human and receives your IP address and browser information. Cloudflare Workers AI processes gift names, links and product page text when you use Fill in the blanks. Photos found that way load from the store’s own site. Google Fonts supplies our font and receives your IP address. Each handles data under its own policy.'],
