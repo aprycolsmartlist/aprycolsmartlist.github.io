@@ -86,8 +86,8 @@ input,select,textarea,button{border-radius:16px}button{min-height:50px}
 dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:24px 24px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 }
 @media(max-width:380px){.gifts{grid-template-columns:minmax(0,1fr)}}
-.desk{display:flex;gap:8px}.burger{display:none}
-@media(max-width:600px){nav,.desk{display:none}.burger{display:block}header .burger{min-height:44px}}
+.burger{display:block}main.center:has(.home){max-width:960px}.home{display:flex;flex-direction:column;gap:18px}.home .chips{justify-content:center}
+@media(max-width:600px){nav{display:none}}
 </style></head><body>
 <header id="top"></header><main id="app"></main>
 <div id="bar" aria-hidden="true"><div id="line"></div><div id="glow"></div></div>
@@ -117,7 +117,7 @@ function show(view,...kids){
   app.className=inside?'':'center';
   if(view!==seen){seen=view;void app.offsetWidth;app.classList.add('in');scrollTo(0,0)}
   document.body.classList.toggle('noclock',inside&&!get(localStorage,'clock'));
-  $('top').replaceChildren(...(inside?[h('div',{className:'mark'},h('button',{className:'brand',ariaLabel:'My wishlists',onclick:()=>go('')}),h('span',{textContent:'SmartList'})),h('div',{className:'desk'},btn('Accounts Centre',()=>go('account')),btn('⚙ Settings',()=>go('settings')))]:[h('span')]),btn('☰ Menu',menu,'burger'));
+  $('top').replaceChildren(...(inside?[h('div',{className:'mark'},h('button',{className:'brand',ariaLabel:'My wishlists',onclick:()=>toMain('')}),h('span',{textContent:'SmartList'})),h('span')]:[h('span')]),btn('☰ Menu',menu,'burger'));
   app.replaceChildren(...[!inside&&h('div',{className:'mark'},h('div',{className:'brand',role:'img',ariaLabel:'aprycol'}),h('span',{textContent:'SmartList'})),...kids].filter(Boolean));
 }
 const go=hash=>{if(location.hash.slice(1)===hash)route();else location.hash=hash};
@@ -153,7 +153,7 @@ function forgot(){
       input('code','Recovery code',{required:true,autocomplete:'off',spellcheck:false}),newPass('password','New password')],async f=>{
       const r=await api('/forgot','POST',{username:f.username.value,code:f.code.value,password:f.password.value});
       token=null;localStorage.removeItem('token');showCode(r.recovery,()=>go(''))}),
-    btn('Back to log in',()=>go(''),'quiet'));
+    btn('Back to log in',()=>go(onAccounts?'':'login'),'quiet'));
 }
 function captcha(){
   const box=h('div',{id:'cap'});
@@ -169,7 +169,7 @@ function auth(signup){
     form(signup?'Create account':'Log in',[input('username','Username',{required:true,minLength:3,maxLength:30,autocomplete:'username'}),signup?newPass('password','Password'):pass('password','Password'),signup&&contactInput(),signup&&agreement()],async f=>{
       const r=await api(signup?'/signup':'/login','POST',{username:f.username.value,password:f.password.value,agree:!!f.agree?.checked,contact:f.contact?.value});
       token=r.token;guest=null;sessionStorage.removeItem('guest');clearTimeout(popTimer);localStorage.setItem('token',token);if(r.recovery)showCode(r.recovery,route);else route()}),
-    guestForm(),
+    !onAccounts&&guestForm(),
     !signup&&btn('Forgot password?',()=>go('forgot'),'quiet'),
     btn(signup?'I already have an account':'New here? Create an account',()=>auth(!signup),'quiet'));
 }
@@ -311,14 +311,25 @@ function account(){
     h('details',{},h('summary',{textContent:'Delete account'}),form('Delete my account forever',[pass('pw','Your password')],async f=>{
       if(confirm('Delete your account and all your wishlists?')){await api('/delete','POST',{password:f.pw.value});forget()}})));
 }
-const STATUS='https://status.aprycol.com';
+const STATUS='https://status.aprycol.com',MAIN='https://smartlist.aprycol.com/',ACCOUNTS='https://myaccounts.aprycol.com/';
+const onAccounts=location.hostname==='myaccounts.aprycol.com';
+const toMain=hash=>onAccounts?location.assign(MAIN+'#'+hash):go(hash);
+function homepage(){
+  const card=(t,p)=>h('div',{className:'gift'},h('h2',{textContent:t}),h('p',{textContent:p}));
+  show('home-page',h('div',{className:'home'},
+    h('h1',{textContent:'Wishlists that keep the surprise'}),
+    h('p',{textContent:'Make a list, share the link, and friends claim gifts without you seeing who got what.'}),
+    h('div',{className:'chips'},...(token?[btn('Open my library',()=>go(''),'main')]:[btn('Create free account',()=>go('signup'),'main'),btn('Log in or continue as guest',()=>go('login'))])),
+    h('div',{className:'gifts'},card('Make','Add gifts with links, photos, prices and your sizes.'),card('Share','Send one link, with a password if you like.'),card('Surprise','Others see what’s claimed. You don’t.'))));
+}
 function legalMenu(){
   show('legal',h('h1',{textContent:'Legal'}),btn('Terms of Service',()=>go('terms')),btn('Privacy Policy',()=>go('privacy')),btn('Back',()=>go('')));
 }
 function menu(){
   const d=h('dialog',{},h('h2',{textContent:'Menu'}));
   const item=(t,fn)=>btn(t,()=>{d.close();fn()});
-  d.append(item('Accounts Centre',()=>go('account')),item('Settings',()=>go('settings')),item('Legal',()=>go('legal')),
+  d.append(item('Home',()=>toMain('home')),item('My library',()=>toMain('')),item('Accounts Centre',()=>location.assign(ACCOUNTS)),
+    item('Settings',()=>go('settings')),item('Legal',()=>go('legal')),
     item('Status',()=>location.assign(STATUS)),item('Close',()=>{}));
   d.onclose=()=>d.remove();document.body.append(d);d.showModal();
 }
@@ -362,7 +373,7 @@ function nudge(){
 }
 function guestForm(){
   return form('Continue as guest',[input('name','Your name',{required:true,maxLength:30})],async f=>{
-    guest={name:f.elements.name.value,start:Date.now()};sessionStorage.setItem('guest',JSON.stringify(guest));route()});
+    guest={name:f.elements.name.value,start:Date.now()};sessionStorage.setItem('guest',JSON.stringify(guest));if(location.hash.includes('list='))route();else go('')});
 }
 function lockScreen(d,id,password,done){
   show('lock'+id,h('h2',{textContent:'🔒 '+d.name}),h('p',{textContent:'Shared by '+d.by+'. This list is private.'}),
@@ -389,10 +400,14 @@ const route=run(async()=>{
   if(location.hash==='#settings')return settings();
   if(DOCS[location.hash.slice(1)])return legal(location.hash.slice(1));
   if(!gate)return captcha();
+  if(onAccounts){if(location.hash==='#forgot')return forgot();return token?account():auth(false)}
   if(location.hash==='#forgot')return forgot();
+  if(location.hash==='#account')return location.replace(ACCOUNTS);
+  if(location.hash==='#home')return homepage();
   if(!token){
-    if(location.hash==='#account')return auth(false);
-    if(!guest)return auth(false);
+    if(location.hash==='#signup')return auth(true);
+    if(location.hash==='#login')return auth(false);
+    if(!guest)return location.hash.includes('list=')?auth(false):homepage();
     nudge();return guestView(new URLSearchParams(location.hash.slice(1)).get('list'));
   }
   const hash=location.hash.slice(1),id=new URLSearchParams(hash).get('list');
