@@ -52,6 +52,9 @@ nav a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px
 nav a:hover{transform:translateY(-2px);box-shadow:0 6px 18px #c8b2eb40}nav a:active{transform:scale(.97)}
 .doc{text-align:left;display:flex;flex-direction:column;gap:10px}.doc h2{margin-top:10px}
 .agree{display:flex;gap:10px;text-align:left;align-items:flex-start;font-size:.9rem}.agree input{flex:none;margin:0}
+.quick{flex-direction:row;gap:8px}.quick>input{flex:1;min-width:0}
+.photo{position:relative;display:flex;align-items:center;justify-content:center;width:48px;flex:none;border-radius:12px;border:1px solid var(--edge);background:var(--card);cursor:pointer}
+.photo input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}.photo:focus-within{outline:2px solid var(--link)}
 </style></head><body>
 <header id="top"></header><main id="app"></main>
 <div id="bar" aria-hidden="true"><div id="line"></div><div id="glow"></div></div>
@@ -141,18 +144,29 @@ async function list(id){
       :i.claim?h('p',{textContent:'Already claimed'})
       :btn('Claim gift',act('/items/'+i.id+'/claim','POST','It’s yours to give 🎁'),'main'));
   });
-  const add=d.owner&&sheet('Add a gift',form('Add gift',[input('title','What do you wish for?',{required:true,maxLength:120}),
-    h('details',{},h('summary',{textContent:'Add a link or photo'}),input('link','Link (https://…)',{type:'url',maxLength:1000}),input('image','Photo',{type:'file',accept:'image/*'}))],async f=>{
-      const file=f.image.files[0];
-      await api('/lists/'+id+'/items','POST',{title:f.title.value,link:f.link.value,image:file?await shrink(file):''});await list(id);toast('Gift added')}));
+  let add=false;
+  if(d.owner){
+    const file=h('input',{type:'file',name:'image',accept:'image/*',ariaLabel:'Add a photo'});
+    const icon=h('span',{textContent:'📷'}),photo=h('label',{className:'photo',title:'Add a photo'},icon,file);
+    file.onchange=()=>{icon.textContent=file.files[0]?'✅':'📷'};
+    add=form('Add',[input('gift','Type a gift or paste a link',{required:true,maxLength:1100,autocomplete:'off'}),photo],async f=>{
+      let title=f.gift.value.trim(),link='';
+      const found=title.match(/(https?:\/\/|www\.)\S+/i);
+      if(found){link=found[1].toLowerCase()==='www.'?'https://'+found[0]:found[0];title=title.replace(found[0],'').trim()||new URL(link).hostname.replace(/^www\./,'')}
+      const img=file.files[0];
+      await api('/lists/'+id+'/items','POST',{title:title.slice(0,120),link,image:img?await shrink(img):''});
+      await list(id);toast('Gift added');if(matchMedia('(hover:hover)').matches)document.querySelector('.quick input')?.focus();
+    });
+    add.className='quick';
+  }
   show('list'+id,
     h('div',{},h('h1',{textContent:d.name}),h('p',{textContent:d.owner?'Claims stay hidden from you.':'Shared by '+d.by})),
     h('div',{className:'row'},btn('‹ Library',()=>go(''),'quiet'),
       btn('Share',async()=>{await navigator.clipboard.writeText(location.href);toast('Link copied')},'main')),
-    h('div',{className:'gifts'},...cards,d.owner&&btn('+ Add gift',()=>add.showModal(),'gift')),
-    !d.owner&&!cards.length&&h('p',{textContent:'No gifts yet.'}),
-    d.owner&&btn('Delete wishlist',async()=>{if(confirm('Delete this whole wishlist?')){await api('/lists/'+id,'DELETE');go('')}},'quiet'),
-    add);
+    add,
+    h('div',{className:'gifts'},...cards),
+    !cards.length&&h('p',{textContent:d.owner?'Add your first gift above.':'No gifts yet.'}),
+    d.owner&&btn('Delete wishlist',async()=>{if(confirm('Delete this whole wishlist?')){await api('/lists/'+id,'DELETE');go('')}},'quiet'));
 }
 const prefs=()=>document.body.classList.toggle('still',!!get(localStorage,'still'));
 function settings(){
