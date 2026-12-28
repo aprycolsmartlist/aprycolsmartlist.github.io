@@ -193,7 +193,7 @@ const shrink=async file=>{
   const b=await createImageBitmap(file),s=Math.min(1,800/Math.max(b.width,b.height)),c=h('canvas',{width:b.width*s,height:b.height*s}),x=c.getContext('2d');
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8);
 };
-const CATS=['Clothes','Tech','Books','Games & toys','Home','Gift card','Other'];
+const CATS=['Clothes','Tech','Books','Games & toys','Home','Gift Cards/Cash','Other'];
 const EXTRAS=[['shirt','Shirt size'],['pants','Pants size'],['shoes','Shoe size'],['ring','Ring size'],['colors','Favorite colors'],['notes','Anything else']];
 let view={};
 async function list(id){
@@ -227,7 +227,7 @@ async function list(id){
     const shown=d.items.filter(i=>!view.cat||i.category===view.cat);
     if(view.sort==='Newest first')shown.reverse();else if(SORTS[view.sort])shown.sort(SORTS[view.sort]);
     const cards=shown.map(i=>{
-      const card=i.category==='Gift card';
+      const card=i.category==='Gift Cards/Cash';
       const cover=i.image?h('img',{src:i.image,alt:'',className:'cover',referrerPolicy:'no-referrer'}):h('div',{className:'cover',textContent:card?'💳':[...i.title][0]});
       if(!i.image)cover.style.background=tint(i.id);
       return h('div',{className:'gift'},cover,h('strong',{textContent:i.title}),
@@ -235,6 +235,7 @@ async function list(id){
         i.link&&h('a',{href:i.link,textContent:'View link',target:'_blank',rel:'noopener noreferrer'}),
         badge(i),
         d.owner?h('div',{className:'chips'},btn('Edit',()=>openGift(i)),btn('Remove',async()=>{if(confirm('Remove this gift?'))await act('/items/'+i.id,'DELETE','Gift removed')()},'quiet'))
+        :card?h('p',{textContent:'Anyone can give this'})
         :i.claim==='you'?btn('Unclaim',act('/items/'+i.id+'/claim','DELETE','Unclaimed'))
         :i.claim?h('p',{textContent:'Claimed by '+i.who})
         :btn('Claim gift',act('/items/'+i.id+'/claim','POST','It’s yours to give 🎁'),'main'));
@@ -250,7 +251,7 @@ async function list(id){
       cat=h('select',{ariaLabel:'Category'},h('option',{value:'',textContent:'No category'}),...CATS.map(c=>h('option',{textContent:c}))),
       limited=h('input',{type:'checkbox'}),ends=h('input',{type:'datetime-local'}),
       note=h('p',{textContent:'Enter a name or link, and AI can try the rest.'});
-    cat.onchange=()=>{const card=cat.value==='Gift card';title.placeholder=card?'Which store?':'Name of the gift';price.placeholder=card?'Amount':'Price';
+    cat.onchange=()=>{const card=cat.value==='Gift Cards/Cash';title.placeholder=card?'Which store, or Cash':'Name of the gift';price.placeholder=card?'Amount':'Price';
       note.textContent=card?'Never add a gift card number or PIN.':'Enter a name or link, and AI can try the rest.'};
     const fill=btn('✨ Fill in the blanks',async()=>{
       fill.disabled=true;fill.textContent='Looking…';
