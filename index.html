@@ -183,7 +183,7 @@ async function list(id){
     const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
     h('a',{href:url,download:(d.name.replace(/[\\/:*?"<>|]/g,'').trim()||'list')+'.wishlist'}).click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
-  let body,dialogs=[];
+  let body,dialogs=[],openGift;
   if(view.tab==='Extras'){
     body=d.owner?[h('p',{textContent:'Anyone with your share link can see these.'}),
       form('Save extras',EXTRAS.map(([k,t])=>h('label',{},t,input(k,t,{value:d.extras[k]||'',maxLength:300}))),async f=>{
@@ -200,7 +200,7 @@ async function list(id){
       return h('div',{className:'gift'},cover,h('strong',{textContent:i.title}),
         (i.price||i.category)&&h('p',{textContent:[i.category,i.price].filter(Boolean).join(' · ')}),
         i.link&&h('a',{href:i.link,textContent:'View link',target:'_blank',rel:'noopener noreferrer'}),
-        d.owner?btn('Remove',async()=>{if(confirm('Remove this gift?'))await act('/items/'+i.id,'DELETE','Gift removed')()},'quiet')
+        d.owner?h('div',{className:'chips'},btn('Edit',()=>openGift(i)),btn('Remove',async()=>{if(confirm('Remove this gift?'))await act('/items/'+i.id,'DELETE','Gift removed')()},'quiet'))
         :i.claim==='you'?btn('Unclaim',act('/items/'+i.id+'/claim','DELETE','Unclaimed'))
         :i.claim?h('p',{textContent:'Already claimed'})
         :btn('Claim gift',act('/items/'+i.id+'/claim','POST','It’s yours to give 🎁'),'main'));
@@ -209,7 +209,7 @@ async function list(id){
       !cards.length&&h('p',{textContent:d.owner?'Add your first gift above.':'No gifts yet.'})];
   }
   if(d.owner){
-    let found='';
+    let found='',editing=null;
     const title=input('title','Name of the gift',{maxLength:120}),link=input('link','Link (https://…)',{type:'url',maxLength:1000}),
       price=input('price','Price',{maxLength:30}),file=h('input',{type:'file',accept:'image/*',ariaLabel:'Photo'}),
       preview=h('img',{className:'preview',alt:'',hidden:true,referrerPolicy:'no-referrer'}),
@@ -221,14 +221,20 @@ async function list(id){
       fill.disabled=true;fill.textContent='Looking…';
       try{const r=await api('/autofill','POST',{title:title.value,link:link.value});
         title.value||=r.title;link.value||=r.link;price.value||=r.price;
-        if(r.image&&!file.files[0]){found=preview.src=r.image;preview.hidden=false}
+        if(r.image&&!file.files[0]&&!editing?.image){found=preview.src=r.image;preview.hidden=false}
         toast('Check the details, then save')}
       finally{fill.disabled=false;fill.textContent='✨ Fill in the blanks'}});
     const addBox=sheet('Add a gift',note,form('Save gift',[cat,title,link,price,file,preview,fill],async()=>{
       if(!title.value.trim())throw Error('Add a name, or tap Fill in the blanks.');
       const img=file.files[0];
-      await api('/lists/'+id+'/items','POST',{title:title.value,link:link.value,price:price.value,category:cat.value,image:img?await shrink(img):found});
-      view.tab='Gifts';view.cat='';await reload();toast('Gift added')}));
+      await api(editing?'/items/'+editing.id:'/lists/'+id+'/items','POST',{title:title.value,link:link.value,price:price.value,category:cat.value,image:img?await shrink(img):found});
+      const msg=editing?'Gift updated':'Gift added';view.tab='Gifts';view.cat='';await reload();toast(msg)}));
+    openGift=item=>{
+      editing=item;found='';file.value='';
+      for(const [el,k] of [[title,'title'],[link,'link'],[price,'price'],[cat,'category']])el.value=item?.[k]||'';
+      preview.hidden=!item?.image;if(item?.image)preview.src=item.image;
+      addBox.querySelector('h2').textContent=item?'Edit gift':'Add a gift';cat.onchange();addBox.showModal();
+    };
     const editBox=sheet('Edit details',form('Save',[h('textarea',{name:'description',ariaLabel:'Description',placeholder:'Description',maxLength:500,rows:3,value:d.description}),
       h('label',{},'Thumbnail',h('input',{type:'file',name:'thumb',accept:'image/*'}))],async f=>{
         const img=f.thumb.files[0];
@@ -242,7 +248,7 @@ async function list(id){
       btn('Share',async()=>{await navigator.clipboard.writeText(location.href);toast('Link copied')}),
       d.owner&&btn('Edit',()=>dialogs[1].showModal()),btn('Download',download)),
     chips(['Gifts','Extras'],'tab'),
-    d.owner&&view.tab==='Gifts'&&btn('+ Add gift',()=>dialogs[0].showModal(),'main'),
+    d.owner&&view.tab==='Gifts'&&btn('+ Add gift',()=>openGift(null),'main'),
     ...body,
     d.owner&&btn('Delete wishlist',async()=>{if(confirm('Delete this whole wishlist?')){await api('/lists/'+id,'DELETE');go('')}},'quiet'),
     ...dialogs);
