@@ -10,9 +10,9 @@
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;color:var(--fg);background:var(--bg);font:16px/1.5 Ubuntu,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header,main{width:100%;max-width:760px;margin:0 auto}
 header{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 0}
-.brand{display:block;width:120px;aspect-ratio:640/173;background:var(--logo) center/contain no-repeat;border:0;padding:0;min-height:0}
+.brand{display:block;width:120px;aspect-ratio:640/173;background:var(--logo) center/contain no-repeat;border:0;border-radius:0;padding:0;min-height:0}
 main{flex:1;padding:28px 20px;display:flex;flex-direction:column;gap:18px}
-main.center{justify-content:center;text-align:center;max-width:420px}main.center .brand{width:220px;margin:0 auto}
+main.center{justify-content:center;text-align:center;max-width:420px}main.center .brand{width:220px;margin:0 auto}.mark{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--muted)}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}.in>*{animation:rise .4s both}.in>:nth-child(2){animation-delay:.06s}.in>:nth-child(n+3){animation-delay:.12s}
 h1,h2{margin:0;line-height:1.2;overflow-wrap:anywhere}h1{font-size:1.8rem}h2{font-size:1.05rem}
 p{margin:0;color:var(--muted)}a{color:var(--link)}
@@ -21,7 +21,7 @@ input,button{font:inherit;color:var(--fg);border:1px solid var(--edge);border-ra
 input[type=checkbox]{width:22px;min-height:22px}input[type=file]{max-width:100%}
 button{cursor:pointer;touch-action:manipulation}button:active{transform:scale(.97)}
 :focus-visible{outline:2px solid var(--link);outline-offset:2px}
-.main{background:var(--grad);color:#17131c;border:0;font-weight:700}
+.main{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
 .quiet{background:none;border-color:transparent;color:var(--muted)}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));row-gap:28px}
@@ -48,13 +48,16 @@ footer{text-align:center;padding:12px;color:var(--muted)}#time{font-size:1.8rem;
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:520px){header{padding:16px 16px 0}.brand{width:104px}main{padding:22px 16px}.shelf{grid-template-columns:repeat(2,1fr)}.slot{padding:0 10px}.gifts{grid-template-columns:repeat(2,1fr);gap:10px}#bar{height:40px}}
 nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:10px 16px 18px;font-size:.85rem}
-nav a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 18px;border-radius:99px;text-decoration:none;color:var(--fg);border:1px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,var(--grad) border-box;transition:.2s}
-nav a:hover{transform:translateY(-2px);box-shadow:0 6px 18px #c8b2eb40}nav a:active{transform:scale(.97)}
+nav a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 18px;border-radius:99px;text-decoration:none;color:var(--fg);border:1px solid var(--edge);background:var(--card);transition:.2s}
+nav a:hover{transform:translateY(-2px);box-shadow:0 6px 18px #0003}nav a:active{transform:scale(.97)}
 .doc{text-align:left;display:flex;flex-direction:column;gap:10px}.doc h2{margin-top:10px}
 .agree{display:flex;gap:10px;text-align:left;align-items:flex-start;font-size:.9rem}.agree input{flex:none;margin:0}
 .quick{flex-direction:row;gap:8px}.quick>input{flex:1;min-width:0}
 .photo{position:relative;display:flex;align-items:center;justify-content:center;width:48px;flex:none;border-radius:12px;border:1px solid var(--edge);background:var(--card);cursor:pointer}
 .photo input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}.photo:focus-within{outline:2px solid var(--link)}
+.pw{display:flex;flex-direction:column;gap:6px}.hint{font-size:.8rem;white-space:pre-wrap}
+.preview{width:96px;height:96px;object-fit:cover;border-radius:10px;align-self:center}.preview[hidden]{display:none}
+.code{font-size:1.15rem;padding:14px;border-radius:12px;border:1px dashed var(--edge);background:var(--card);overflow-wrap:anywhere;user-select:all}
 </style></head><body>
 <header id="top"></header><main id="app"></main>
 <div id="bar" aria-hidden="true"><div id="line"></div><div id="glow"></div></div>
@@ -65,7 +68,8 @@ const API='https://smartlist-api.evnhck-32.workers.dev';
 const SITEKEY='3b16925a-385e-4e90-be04-979a440c28b2';
 const $=id=>document.getElementById(id);
 const get=(s,k)=>{try{return s.getItem(k)}catch{return null}};
-let gate=get(sessionStorage,'gate'),token=get(localStorage,'token'),seen='';
+let gate=get(localStorage,'gate'),token=get(localStorage,'token'),seen='';
+if(gate&&!(Number(gate.split('.')[0])>Date.now()/1000))gate=null;
 function h(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(Boolean));return e}
 let timer;
 const toastEl=$('toast');
@@ -83,33 +87,59 @@ function show(view,...kids){
   app.className=inside?'':'center';
   if(view!==seen){seen=view;void app.offsetWidth;app.classList.add('in');scrollTo(0,0)}
   document.body.classList.toggle('noclock',inside&&!get(localStorage,'clock'));
-  $('top').replaceChildren(...(inside?[h('button',{className:'brand',ariaLabel:'My wishlists',onclick:()=>go('')}),btn('⚙ Settings',()=>go('settings'))]:[]));
-  app.replaceChildren(...[!inside&&h('div',{className:'brand',role:'img',ariaLabel:'aprycol'}),...kids].filter(Boolean));
+  $('top').replaceChildren(...(inside?[h('div',{className:'mark'},h('button',{className:'brand',ariaLabel:'My wishlists',onclick:()=>go('')}),h('span',{textContent:'SmartList'})),btn('⚙ Settings',()=>go('settings'))]:[]));
+  app.replaceChildren(...[!inside&&h('div',{className:'mark'},h('div',{className:'brand',role:'img',ariaLabel:'aprycol'}),h('span',{textContent:'SmartList'})),...kids].filter(Boolean));
 }
 const go=hash=>{if(location.hash.slice(1)===hash)route();else location.hash=hash};
 const forget=()=>{token=null;localStorage.removeItem('token');history.replaceState(null,'',location.pathname);route()};
 async function api(path,method='GET',body){
   const r=await fetch(API+path,{method,headers:{'Content-Type':'application/json','X-Gate':gate||'',Authorization:'Bearer '+(token||'')},body:body&&JSON.stringify(body)});
   const d=await r.json().catch(()=>({}));
-  if(d.error==='gate'){gate=null;sessionStorage.removeItem('gate');route();throw Error('Please complete the captcha again.')}
+  if(d.error==='gate'){gate=null;localStorage.removeItem('gate');route();throw Error('Please complete the captcha again.')}
   if(d.error==='auth'){token=null;localStorage.removeItem('token');route();throw Error('Please log in.')}
+  if(d.error==='contact'){askContact();throw Error('Add an email or phone number to continue.')}
   if(!r.ok)throw Error(d.error||'Something went wrong. Try again.');
   return d;
+}
+const contactInput=()=>input('contact','Email or phone number',{required:true,maxLength:200});
+const contactForm=(label,done)=>form(label,[contactInput()],async f=>{await api('/contact','POST',{contact:f.contact.value});f.reset();done()});
+function askContact(){show('contact',h('h2',{textContent:'Add an email or phone number'}),contactForm('Save and continue',route))}
+function newPass(name,text){
+  const i=pass(name,text),hint=h('p',{className:'hint'});
+  i.pattern='(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}';i.title='8+ characters, with an uppercase letter, a lowercase letter and a number';
+  const check=()=>{const v=i.value;hint.textContent=[['8+ characters',v.length>=8],['uppercase',/[A-Z]/.test(v)],['lowercase',/[a-z]/.test(v)],['number',/\d/.test(v)]].map(([t,ok])=>(ok?'✓ ':'○ ')+t).join('   ')};
+  i.oninput=check;check();return h('div',{className:'pw'},i,hint);
+}
+function showCode(code,done){
+  show('code',h('h2',{textContent:'Save your recovery code'}),
+    h('p',{textContent:'It’s the only way to reset a forgotten password. It’s shown once, so keep it somewhere private.'}),
+    h('code',{className:'code',textContent:code}),
+    btn('Copy code',async()=>{await navigator.clipboard.writeText(code);toast('Copied')}),
+    btn('I’ve saved it',done,'main'));
+}
+function forgot(){
+  show('forgot',h('h2',{textContent:'Reset your password'}),h('p',{textContent:'Enter the recovery code you saved.'}),
+    form('Reset password',[input('username','Username',{required:true,autocomplete:'username'}),
+      input('code','Recovery code',{required:true,autocomplete:'off',spellcheck:false}),newPass('password','New password')],async f=>{
+      const r=await api('/forgot','POST',{username:f.username.value,code:f.code.value,password:f.password.value});
+      token=null;localStorage.removeItem('token');showCode(r.recovery,()=>go(''))}),
+    btn('Back to log in',()=>go(''),'quiet'));
 }
 function captcha(){
   const box=h('div',{id:'cap'});
   show('captcha',h('p',{textContent:'One quick check before you start.'}),box);
   const draw=()=>hcaptcha.render(box,{sitekey:SITEKEY,theme:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark',size:innerWidth<340?'compact':'normal',callback:run(async t=>{
     try{gate=(await api('/captcha','POST',{token:t})).gate}catch(e){hcaptcha.reset();throw e}
-    sessionStorage.setItem('gate',gate);route()})});
+    localStorage.setItem('gate',gate);route()})});
   if(window.hcaptcha)return draw();
   window.onCap=draw;document.head.append(h('script',{src:'https://js.hcaptcha.com/1/api.js?render=explicit&onload=onCap'}));
 }
 function auth(signup){
   show('auth'+signup,h('h2',{textContent:signup?'Create your account':'Welcome back'}),
-    form(signup?'Create account':'Log in',[input('username','Username',{required:true,minLength:3,maxLength:30,autocomplete:'username'}),pass('password','Password (8+ characters)'),signup&&agreement()],async f=>{
-      token=(await api(signup?'/signup':'/login','POST',{username:f.username.value,password:f.password.value,agree:!!f.agree?.checked})).token;
-      localStorage.setItem('token',token);route()}),
+    form(signup?'Create account':'Log in',[input('username','Username',{required:true,minLength:3,maxLength:30,autocomplete:'username'}),signup?newPass('password','Password'):pass('password','Password'),signup&&contactInput(),signup&&agreement()],async f=>{
+      const r=await api(signup?'/signup':'/login','POST',{username:f.username.value,password:f.password.value,agree:!!f.agree?.checked,contact:f.contact?.value});
+      token=r.token;localStorage.setItem('token',token);if(r.recovery)showCode(r.recovery,route);else route()}),
+    !signup&&btn('Forgot password?',()=>go('forgot'),'quiet'),
     btn(signup?'I already have an account':'New here? Create an account',()=>auth(!signup),'quiet'));
 }
 const tint=k=>['#98ebd0','#9fd7f2','#c8b2eb','#f5c6a5','#f2b4c8'][[...k].reduce((n,c)=>n+c.charCodeAt(0),0)%5];
@@ -135,29 +165,33 @@ async function list(id){
   const d=await api('/lists/'+id);
   const act=(path,method,msg)=>async()=>{try{await api(path,method);toast(msg)}finally{await list(id)}};
   const cards=d.items.map(i=>{
-    const cover=i.image?h('img',{src:i.image,alt:'',className:'cover'}):h('div',{className:'cover',textContent:[...i.title][0]});
+    const cover=i.image?h('img',{src:i.image,alt:'',className:'cover',referrerPolicy:'no-referrer'}):h('div',{className:'cover',textContent:[...i.title][0]});
     if(!i.image)cover.style.background=tint(i.id);
-    return h('div',{className:'gift'},cover,h('strong',{textContent:i.title}),
+    return h('div',{className:'gift'},cover,h('strong',{textContent:i.title}),i.price&&h('p',{textContent:i.price}),
       i.link&&h('a',{href:i.link,textContent:'View link',target:'_blank',rel:'noopener noreferrer'}),
       d.owner?btn('Remove',async()=>{if(confirm('Remove this gift?'))await act('/items/'+i.id,'DELETE','Gift removed')()},'quiet')
       :i.claim==='you'?btn('Unclaim',act('/items/'+i.id+'/claim','DELETE','Unclaimed'))
       :i.claim?h('p',{textContent:'Already claimed'})
       :btn('Claim gift',act('/items/'+i.id+'/claim','POST','It’s yours to give 🎁'),'main'));
   });
-  let add=false;
+  let add=false,dialog=false;
   if(d.owner){
-    const file=h('input',{type:'file',name:'image',accept:'image/*',ariaLabel:'Add a photo'});
-    const icon=h('span',{textContent:'📷'}),photo=h('label',{className:'photo',title:'Add a photo'},icon,file);
-    file.onchange=()=>{icon.textContent=file.files[0]?'✅':'📷'};
-    add=form('Add',[input('gift','Type a gift or paste a link',{required:true,maxLength:1100,autocomplete:'off'}),photo],async f=>{
-      let title=f.gift.value.trim(),link='';
-      const found=title.match(/(https?:\/\/|www\.)\S+/i);
-      if(found){link=found[1].toLowerCase()==='www.'?'https://'+found[0]:found[0];title=title.replace(found[0],'').trim()||new URL(link).hostname.replace(/^www\./,'')}
+    let found='';
+    const title=input('title','Name of the gift',{maxLength:120}),link=input('link','Link (https://…)',{type:'url',maxLength:1000}),
+      price=input('price','Price',{maxLength:30}),file=h('input',{type:'file',accept:'image/*',ariaLabel:'Photo'}),preview=h('img',{className:'preview',alt:'',hidden:true,referrerPolicy:'no-referrer'});
+    const fill=btn('✨ Fill in the blanks',async()=>{
+      fill.disabled=true;fill.textContent='Looking…';
+      try{const r=await api('/autofill','POST',{title:title.value,link:link.value});
+        title.value||=r.title;link.value||=r.link;price.value||=r.price;
+        if(r.image&&!file.files[0]){found=preview.src=r.image;preview.hidden=false}
+        toast('Check the details, then save')}
+      finally{fill.disabled=false;fill.textContent='✨ Fill in the blanks'}});
+    dialog=sheet('Add a gift',h('p',{textContent:'Enter a name or link, and AI can try the rest.'}),form('Save gift',[title,link,price,file,preview,fill],async()=>{
+      if(!title.value.trim())throw Error('Add a name, or tap Fill in the blanks.');
       const img=file.files[0];
-      await api('/lists/'+id+'/items','POST',{title:title.slice(0,120),link,image:img?await shrink(img):''});
-      await list(id);toast('Gift added');if(matchMedia('(hover:hover)').matches)document.querySelector('.quick input')?.focus();
-    });
-    add.className='quick';
+      await api('/lists/'+id+'/items','POST',{title:title.value,link:link.value,price:price.value,image:img?await shrink(img):found});
+      await list(id);toast('Gift added')}));
+    add=btn('+ Add gift',()=>dialog.showModal(),'main');
   }
   show('list'+id,
     h('div',{},h('h1',{textContent:d.name}),h('p',{textContent:d.owner?'Claims stay hidden from you.':'Shared by '+d.by})),
@@ -166,15 +200,17 @@ async function list(id){
     add,
     h('div',{className:'gifts'},...cards),
     !cards.length&&h('p',{textContent:d.owner?'Add your first gift above.':'No gifts yet.'}),
-    d.owner&&btn('Delete wishlist',async()=>{if(confirm('Delete this whole wishlist?')){await api('/lists/'+id,'DELETE');go('')}},'quiet'));
+    d.owner&&btn('Delete wishlist',async()=>{if(confirm('Delete this whole wishlist?')){await api('/lists/'+id,'DELETE');go('')}},'quiet'),dialog);
 }
 const prefs=()=>document.body.classList.toggle('still',!!get(localStorage,'still'));
 function settings(){
   const toggle=(text,key,flip)=>h('label',{className:'opt'},text,h('input',{type:'checkbox',checked:!!get(localStorage,key)!==flip,
     onchange:e=>{if(e.target.checked!==flip)localStorage.setItem(key,'1');else localStorage.removeItem(key);prefs();settings()}}));
   show('settings',h('h1',{textContent:'Settings'}),toggle('Animations','still',true),toggle('Show clock','clock',false),
+    h('h2',{textContent:'Email or phone'}),contactForm('Save contact',()=>toast('Saved')),
     h('h2',{textContent:'Change password'}),
-    form('Save password',[pass('old','Current password'),pass('next','New password')],async f=>{await api('/password','POST',{old:f.old.value,next:f.next.value});f.reset();toast('Password saved')}),
+    form('Save password',[pass('old','Current password'),newPass('next','New password')],async f=>{await api('/password','POST',{old:f.old.value,next:f.next.value});f.reset();toast('Password saved')}),
+    h('h2',{textContent:'Recovery code'}),form('Get a new code',[pass('pw','Your password')],async f=>showCode((await api('/recovery','POST',{password:f.pw.value})).recovery,()=>route())),
     btn('Log out',async()=>{await api('/logout','POST');forget()}),
     h('details',{},h('summary',{textContent:'Delete account'}),form('Delete my account forever',[pass('pw','Your password')],async f=>{
       if(confirm('Delete your account and all your wishlists?')){await api('/delete','POST',{password:f.pw.value});forget()}})));
@@ -184,7 +220,7 @@ const DOCS={
 terms:['Terms of Service',[
 ['Please read first','BY CREATING AN ACCOUNT, YOU GIVE UP YOUR RIGHT TO SUE APRYCOL, AND APRYCOL IS NOT RESPONSIBLE FOR ANY DAMAGES CAUSED BY THE PLATFORM, TO THE FULLEST EXTENT THE LAW ALLOWS.'],
 ['Agreement','These terms cover Aprycol SmartList. If you do not agree, do not create an account or use the service. You must be at least 13. If you are under 18, a parent or guardian must agree for you.'],
-['Your account','Keep your password private. You are responsible for what happens on your account. There is currently no password reset.'],
+['Your account','Keep your password private. You are responsible for what happens on your account. You can only reset a forgotten password with your recovery code.'],
 ['Your content','You keep ownership of what you add. You let us store and show it so the service works. Anyone with an Aprycol account and your share link can see that list. Do not add anything illegal, harmful, or that you have no right to share.'],
 ['Gifts and links','Claiming a gift does not buy or reserve it with any store. We do not check links, sellers or products, and we cannot promise a surprise stays secret.'],
 ['Waiver of the right to sue','To the fullest extent the law allows, you waive your right to bring a lawsuit or take part in a class action against Aprycol over your use of the platform.'],
@@ -192,10 +228,10 @@ terms:['Terms of Service',[
 ['Your legal rights','Some places do not allow these limits. Nothing here removes rights that the law says cannot be waived.'],
 ['Changes and closing accounts','We may change the service or these terms, and may remove content or accounts that break them. You can delete your account in Settings.'],...CONTACT]],
 privacy:['Privacy Policy',[
-['What we collect','Your username, a salted hash of your password (not the password itself), your wishlists, gifts, links, photos and claims, which shared lists you open, and the date you agreed to these policies. Failed logins are counted to protect accounts.'],
+['What we collect','Your username, your email address or phone number, salted or hashed forms of your password and recovery code (not the originals), your wishlists, gifts, links, photos and claims, which shared lists you open, and the date you agreed to these policies. Failed logins are counted to protect accounts.'],
 ['How we use it','Only to run and protect SmartList. We do not sell your data or show ads.'],
 ['Who can see it','People with an account and your share link see your list, username and gifts. They see whether a gift is claimed. SmartList does not show claims to the list’s maker.'],
-['Services we rely on','Cloudflare runs our server and database. GitHub Pages hosts the website. hCaptcha checks that you are human and receives your IP address and browser information. Google Fonts supplies our font and receives your IP address. Each handles data under its own policy.'],
+['Services we rely on','Cloudflare runs our server and database. GitHub Pages hosts the website. hCaptcha checks that you are human and receives your IP address and browser information. Cloudflare Workers AI processes gift names, links and product page text when you use Fill in the blanks. Photos found that way load from the store’s own site. Google Fonts supplies our font and receives your IP address. Each handles data under its own policy.'],
 ['Stored in your browser','A login token, a captcha pass and your display settings. We do not set advertising cookies.'],
 ['Keeping and deleting','We keep your data until you delete it. Deleting your account in Settings removes your account, wishlists and claims from our database. Backups may keep copies for a limited time.'],
 ['Children','SmartList is not for children under 13.'],...CONTACT]]};
@@ -210,10 +246,11 @@ const agreement=()=>{const a=(t,k)=>h('a',{href:'#'+k,target:'_blank',textConten
 const route=run(async()=>{
   if(DOCS[location.hash.slice(1)])return legal(location.hash.slice(1));
   if(!gate)return captcha();
+  if(location.hash==='#forgot')return forgot();
   if(!token)return auth(false);
   const hash=location.hash.slice(1),id=new URLSearchParams(hash).get('list');
   try{if(hash==='settings')settings();else await(id?list(id):home())}
-  catch(e){if(gate&&token)show('error',h('p',{textContent:e.message}),btn('My wishlists',()=>go('')));else throw e}
+  catch(e){if(seen==='contact')return;if(gate&&token)show('error',h('p',{textContent:e.message}),btn('My wishlists',()=>go('')));else throw e}
 });
 addEventListener('hashchange',route);
 matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(!gate)route()});prefs();route();
