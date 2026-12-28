@@ -71,6 +71,9 @@ main:not(.center)>form{width:100%;max-width:640px}
 main.center:has(.doc){max-width:800px}
 .banner{height:clamp(160px,24vw,320px)}
 .shelf,.gifts{width:100%}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,48px);align-items:start}
+.split>section{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <header id="top"></header><main id="app"></main>
 <div id="bar" aria-hidden="true"><div id="line"></div><div id="glow"></div></div>
@@ -190,14 +193,15 @@ async function list(id){
     const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
     h('a',{href:url,download:(d.name.replace(/[\\/:*?"<>|]/g,'').trim()||'list')+'.wishlist'}).click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
-  let body,dialogs=[],openGift;
-  if(view.tab==='Extras'){
-    body=d.owner?[h('p',{textContent:'Anyone with your share link can see these.'}),
+  let body,extras,dialogs=[],openGift;
+  {
+    extras=d.owner?[h('p',{textContent:'Anyone with your share link can see these.'}),
       form('Save extras',EXTRAS.map(([k,t])=>h('label',{},t,input(k,t,{value:d.extras[k]||'',maxLength:300}))),async f=>{
         await api('/lists/'+id,'POST',{extras:Object.fromEntries(EXTRAS.map(([k])=>[k,f.elements[k].value]))});await reload();toast('Saved')})]
     :EXTRAS.filter(([k])=>d.extras[k]).map(([k,t])=>h('div',{className:'opt'},h('span',{textContent:t}),h('strong',{textContent:d.extras[k]})));
-    if(!body.length)body=[h('p',{textContent:'No extras yet.'})];
-  }else{
+    if(!extras.length)extras=[h('p',{textContent:'No extras yet.'})];
+  }
+  {
     const used=CATS.filter(c=>d.items.some(i=>i.category===c));
     if(!used.includes(view.cat))view.cat='';
     const cards=d.items.filter(i=>!view.cat||i.category===view.cat).map(i=>{
@@ -254,9 +258,9 @@ async function list(id){
     h('div',{className:'chips'},btn('‹ Library',()=>go(''),'quiet'),
       btn('Share',async()=>{await navigator.clipboard.writeText(location.href);toast('Link copied')}),
       d.owner&&btn('Edit',()=>dialogs[1].showModal()),btn('Download',download)),
-    chips(['Gifts','Extras'],'tab'),
-    d.owner&&view.tab==='Gifts'&&btn('+ Add gift',()=>openGift(null),'main'),
-    ...body,
+    h('div',{className:'split'},
+      h('section',{},h('h2',{textContent:'Gifts'}),d.owner&&btn('+ Add gift',()=>openGift(null),'main'),...body.filter(Boolean)),
+      h('section',{},h('h2',{textContent:'Extras'}),...extras)),
     d.owner&&btn('Delete wishlist',async()=>{if(confirm('Delete this whole wishlist?')){await api('/lists/'+id,'DELETE');go('')}},'quiet'),
     ...dialogs);
 }
