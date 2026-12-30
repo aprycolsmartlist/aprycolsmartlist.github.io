@@ -144,7 +144,43 @@ main:not(.center)>button{align-self:flex-start}
 #dock button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:48px;background:none;border:0;font-size:.7rem;color:var(--muted);border-radius:16px}#dock svg{width:22px;height:22px}#dock button.on{color:var(--fg);background:var(--edge)}
 body:has(#dock){padding-bottom:90px}body:has(#dock) #toast{bottom:96px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tile{padding:18px;border-radius:14px;background:var(--card);border:1px solid var(--edge);color:var(--fg);text-decoration:none;font-weight:700;text-align:center}.tile:hover{border-color:#c8b2eb}
-</style></head><body class="busy">
+</style><script>window.OWN_DOCK=true</script>
+<style id="glass">
+html{background:var(--bg)}
+body{background:radial-gradient(60vmax 45vmax at 8% -5%,#c8b2eb33,transparent 70%),radial-gradient(55vmax 45vmax at 100% 30%,#98ebd02b,transparent 70%),radial-gradient(55vmax 40vmax at 20% 110%,#f5c6a52b,transparent 70%),var(--bg) fixed!important}
+button:not(.main):not(.book):not(.brand):not(.quiet):not(.chat),input:not([type=checkbox]):not([type=color]),select,textarea,dialog,.gift,.member,.opt,.tile,.fold,.card,section:not(.hero),.msg,#dock{
+  background:color-mix(in srgb,var(--card) 52%,transparent);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid color-mix(in srgb,#fff 18%,var(--edge));box-shadow:inset 0 1px 0 #ffffff2e,0 6px 24px #0000001f}
+.msg.me{background:linear-gradient(135deg,#9fd7f255,#c8b2eb66)}
+button,.tile,.gift{transition:transform .2s,filter .2s}button:active,.tile:active{transform:scale(.96)}
+#dock{position:fixed;left:50%;translate:-50% 0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:8;display:flex;gap:2px;width:min(460px,calc(100% - 16px));padding:6px;border-radius:26px}
+#dock button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:48px;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;font-size:.68rem;color:var(--fg);opacity:.65;border-radius:18px}
+#dock button.on{opacity:1;background:#c8b2eb33!important}#dock svg{width:22px;height:22px}
+body:has(#dock){padding-bottom:86px!important}body:has(#dock) #toast{bottom:96px}
+.appgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.slogo{width:36px;height:36px;border-radius:9px;background:#fff;padding:3px;color:#17131c;display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px}.tile.sel{outline:2px solid #c8b2eb}.mini{display:flex;flex-wrap:wrap}.mini .tile{width:86px}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.ideas>p,.ideas>.tiles,.ideas>.chips,.ideas>button{grid-column:1/-1}
+.banner-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory}.sale{flex:0 0 min(80%,320px);scroll-snap-align:start;background:linear-gradient(135deg,#c8b2eb55,#f5c6a555)!important;padding:20px}
+.ticker{overflow:hidden;border-block:1px solid var(--edge);padding:8px 0}.ticker>div{display:flex;gap:32px;width:max-content;animation:run 30s linear infinite}.ticker:hover>div{animation-play-state:paused}@keyframes run{to{translate:-50% 0}}
+.tick{display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--fg);text-decoration:none}.tick .slogo{width:24px;height:24px}
+.pins{columns:2 170px;column-gap:12px;width:100%}.pins:empty{display:none}.pin{break-inside:avoid;margin-bottom:12px;display:flex;flex-direction:column;gap:7px;padding:8px 8px 12px;border-radius:20px;background:var(--card);border:1px solid var(--edge);overflow-wrap:anywhere;animation:rise .4s both}
+.pin-img{width:100%;border-radius:14px;display:block}.pin-art{border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:2.6rem;color:#17131c;font-weight:700}
+.off{align-self:flex-start;font-size:.75rem;font-weight:700;padding:2px 10px;border-radius:99px;background:linear-gradient(90deg,#f5c6a5,#f2b4c8);color:#17131c}.pin .tile{padding:9px}.pin .mini .tile{width:auto;flex:1;padding:6px}
+.ideas>.pins{grid-column:1/-1}
+</style>
+<script>
+const ICONPATH={Home:'M3 11l9-8 9 8v9h-6v-6H9v6H3z',SmartList:'M4 5h4v14H4zM10 5h4v14h-4zM16 6l4-1 2 13-4 1z',Skychat:'M4 5h16v11H9l-5 4z',Account:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-9 16-9 16 0',Apps:'M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01'};
+const APPURL={Home:'https://aprycol.com',SmartList:'https://smartlist.aprycol.com',Skychat:'https://skychat.aprycol.com',Account:'https://myaccounts.aprycol.com'};
+const icon=(label,d)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';b.append(label);return b};
+function aprycolApps(){
+  const d=document.createElement('dialog'),g=document.createElement('div'),h=document.createElement('h2');h.textContent='Aprycol apps';g.className='appgrid';
+  for(const [n,u] of Object.entries(APPURL)){const b=icon(n==='Home'?'Aprycol':n==='Account'?'My Accounts':n,ICONPATH[n]);b.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px';b.firstChild.style.width='26px';b.onclick=()=>location.assign(u);g.append(b)}
+  const x=document.createElement('button');x.type='button';x.textContent='Close';x.onclick=()=>d.close();d.onclose=()=>d.remove();d.append(h,g,x);document.body.append(d);d.showModal();
+}
+if(!window.OWN_DOCK)addEventListener('DOMContentLoaded',()=>{const bar=document.createElement('div');bar.id='dock';
+  for(const n of Object.keys(ICONPATH)){const b=icon(n,ICONPATH[n]);if(APPURL[n]&&new URL(APPURL[n]).hostname===location.hostname)b.className='on';b.onclick=()=>n==='Apps'?aprycolApps():location.assign(APPURL[n]);bar.append(b)}document.body.append(bar)});
+</script>
+</head><body class="busy">
 <header id="top"></header><main id="app"></main>
 <div id="bar" aria-hidden="true"><div id="line"></div><div id="glow"></div></div>
 <footer><div id="time"></div><div id="date"></div></footer>
@@ -279,7 +315,7 @@ async function home(){
   show('home',h('h1',{textContent:'Your library'}),
     h('div',{className:'shelf'},...mine.map(book),slot(btn('+ New wishlist',()=>d.showModal(),'book new'))),
     shared.length&&h('h2',{textContent:'Shared with you'}),shared.length&&h('div',{className:'shelf'},...shared.map(book)),
-    circle.length&&h('h2',{textContent:'From friends and family'}),circle.length&&h('div',{className:'shelf'},...circle.map(book)),btn('Friends',()=>go('friends')),d);
+    circle.length&&h('h2',{textContent:'From friends and family'}),circle.length&&h('div',{className:'shelf'},...circle.map(book)),btn('Friends',()=>go('friends')),btn('Wishlist templates',()=>go('templates')),d);
 }
 const shrink=async file=>{
   const b=await createImageBitmap(file),s=Math.min(1,800/Math.max(b.width,b.height)),c=h('canvas',{width:b.width*s,height:b.height*s}),x=c.getContext('2d');
@@ -402,27 +438,93 @@ const prefs=()=>{
   [c,fg,'color-mix(in srgb,'+c+',#fff '+(light?'55%':'7%')+')','color-mix(in srgb,'+fg+' 70%,'+c+')','color-mix(in srgb,'+fg+' 14%,transparent)'].forEach((v,i)=>root.setProperty(names[i],v));
 };
 const STORES=[['Amazon','https://www.amazon.com/s?k='],['Walmart','https://www.walmart.com/search?q='],['Target','https://www.target.com/s?searchTerm='],['eBay','https://www.ebay.com/sch/i.html?_nkw='],['Etsy','https://www.etsy.com/search?q='],['Best Buy','https://www.bestbuy.com/site/searchpage.jsp?st='],['Sephora','https://www.sephora.com/search?keyword='],['Ulta','https://www.ulta.com/search?search='],['Lululemon','https://shop.lululemon.com/search?Ntt='],['Barnes & Noble','https://www.barnesandnoble.com/s/'],['Google Shopping','https://www.google.com/search?tbm=shop&q=']];
-const out=(t,href)=>h('a',{className:'tile',textContent:t,href,target:'_blank',rel:'noopener noreferrer'});
+const host=u=>new URL(u).hostname;
+for(const e of "Costco,costco;Sam's Club,samsclub;Kohl's,kohls;Macy's,macys;Nordstrom,nordstrom;JCPenney,jcpenney;Dillard's,dillards;Bloomingdale's,bloomingdales;TJ Maxx,tjmaxx.tjx;Marshalls,marshalls;Ross,rossstores;Five Below,fivebelow;Dollar Tree,dollartree;Meijer,meijer;Home Depot,homedepot;Lowe's,lowes;IKEA,ikea;Wayfair,wayfair;West Elm,westelm;Pottery Barn,potterybarn;Crate & Barrel,crateandbarrel;HomeGoods,homegoods;Williams Sonoma,williams-sonoma;Container Store,containerstore;Apple,apple;Samsung,samsung;Microsoft,microsoft;B&H,bhphotovideo;Newegg,newegg;Micro Center,microcenter;GameStop,gamestop;Nintendo,nintendo;PlayStation,playstation;Steam,store.steampowered;Razer,razer;Logitech,logitech;Sony,electronics.sony;Bose,bose;LEGO,lego;American Girl,americangirl;Build-A-Bear,buildabear;Toys R Us,toysrus;Hot Topic,hottopic;BoxLunch,boxlunch;Spencer's,spencersonline;Nike,nike;Adidas,adidas;Puma,puma;New Balance,newbalance;Converse,converse;Vans,vans;Foot Locker,footlocker;DSW,dsw;Crocs,crocs;UGG,ugg;Under Armour,underarmour;Dick's,dickssportinggoods;REI,rei;Patagonia,patagonia;The North Face,thenorthface;Columbia,columbia;Gap,gap;Old Navy,oldnavy.gap;Banana Republic,bananarepublic.gap;H&M,www2.hm;Zara,zara;Uniqlo,uniqlo;Urban Outfitters,urbanoutfitters;Anthropologie,anthropologie;Free People,freepeople;American Eagle,ae;Aerie,aerie;Hollister,hollisterco;Abercrombie,abercrombie;PacSun,pacsun;Aritzia,aritzia;Brandy Melville,brandymelville;Edikted,edikted;Princess Polly,princesspolly;Shein,shein;ASOS,asos;Revolve,revolve;Levi's,levi;Bath & Body Works,bathandbodyworks;Victoria's Secret,victoriassecret;Glossier,glossier;Lush,lush;Kiehl's,kiehls;Pandora,pandora;Kay,kay;Claire's,claires;Michaels,michaels;Joann,joann;Blick,dickblick;Staples,staples;Office Depot,officedepot;Books-A-Million,booksamillion;Chewy,chewy;Petco,petco;PetSmart,petsmart;Zappos,zappos;Temu,temu;Jacknjellify,shop.jacknjellify;Object Show,objectshow".split(';')){const [n,d]=e.split(',');const dom=(d.split('.').length>1&&d!=='tjmaxx.tjx'?d:d==='tjmaxx.tjx'?'tjmaxx.tjx':d)+'.com';if(!STORES.some(x=>x[0]===n))STORES.push([n,'https://www.google.com/search?q=site%3A'+dom+'+',dom])}
+const domain=n=>{const x=STORES.find(x=>x[0].toLowerCase()===n.toLowerCase());return x?(x[2]||(x[0]==='Google Shopping'?'google.com':host(x[1]))):''};
+const logo=n=>{const d=domain(n);return d?h('img',{src:'https://www.google.com/s2/favicons?sz=64&domain='+d,alt:'',className:'slogo',loading:'lazy',onerror:e=>e.target.replaceWith(h('span',{className:'slogo',textContent:n[0]}))}):h('span',{className:'slogo',textContent:n[0]})};
+const out=(t,href,store=t)=>h('a',{className:'tile',href,target:'_blank',rel:'noopener noreferrer',title:t},logo(store),h('small',{textContent:t}));
+const chosen=()=>JSON.parse(get(localStorage,'stores')||'[]');
 async function ideas(){
-  const {mine}=await api('/lists'),results=h('div',{className:'tiles'}),pick=h('select',{ariaLabel:'Wishlist'},...mine.map(l=>h('option',{value:l.id,textContent:l.name})));
-  show('ideas',h('h1',{textContent:'Find gifts'}),h('p',{textContent:'Search once, then open the results at any store.'}),
-    form('Search stores',[input('q','What are you looking for?',{type:'search',required:true})],async f=>results.replaceChildren(...STORES.map(([n,u])=>out(n,u+encodeURIComponent(f.elements.q.value))))),results,
+  const {mine}=await api('/lists'),results=h('div',{className:'tiles'}),box=h('div',{className:'ideas'});
+  const select=()=>h('select',{ariaLabel:'Wishlist'},...mine.map(l=>h('option',{value:l.id,textContent:l.name}))),pick=select();
+  const links=q=>(chosen().length?chosen():['Amazon','Walmart','Target','Etsy']).map(n=>{const st=STORES.find(x=>x[0]===n);return st&&out(n,st[1]+encodeURIComponent(q))});
+  function picker(){
+    const set=new Set(chosen());
+    box.replaceChildren(h('p',{textContent:'Choose the stores you like.'}),h('div',{className:'tiles'},...STORES.map(([n])=>{const b=h('button',{type:'button',className:'tile'+(set.has(n)?' sel':''),onclick:()=>{set.has(n)?set.delete(n):set.add(n);b.classList.toggle('sel')}},logo(n),h('small',{textContent:n}));return b})),
+      btn('Show my ideas',async()=>{if(!set.size)return toast('Pick at least one store.');localStorage.setItem('stores',JSON.stringify([...set].slice(0,12)));await suggest()},'main'));
+  }
+  async function suggest(){
+    box.replaceChildren(h('p',{textContent:'Finding ideas…'}));
+    try{const r=await api('/ideas','POST',{stores:chosen()});if(r.pick)return picker();
+      box.replaceChildren(h('div',{className:'pins'},...r.ideas.map(i=>pin(i.name,i.price?'about '+i.price:'Gift idea',i.why,'',
+        h('div',{className:'mini'},...links(i.name).filter(Boolean).slice(0,3)),
+        mine.length&&btn('+ Add',async()=>{const to=select();const add=async()=>{await api('/lists/'+to.value+'/items','POST',{title:i.name,link:'https://www.google.com/search?tbm=shop&q='+encodeURIComponent(i.name),price:i.price?'about '+i.price:''});toast('Added')};
+          if(mine.length===1)return add();const d=sheet('Add to which list?',to,btn('Add',async()=>{await add();d.remove()},'main'));document.body.append(d);d.showModal()},'main')))),
+        h('div',{className:'chips'},btn('New ideas',suggest),btn('Choose stores',picker)))}
+    catch(e){box.replaceChildren(h('p',{textContent:e.message}),btn('Try again',suggest),btn('Choose stores',picker))}
+  }
+  show('ideas',h('h1',{textContent:'Ideas for you'}),box,h('h2',{textContent:'Search '+STORES.length+' stores'}),
+    form('Search',[input('q','What are you looking for?',{type:'search',required:true})],async f=>results.replaceChildren(...STORES.map(([n,u])=>out(n,u+encodeURIComponent(f.elements.q.value))))),results,
     h('h2',{textContent:'Quick add'}),mine.length?form('Add to wishlist',[input('link','Paste a product link',{type:'url',required:true}),pick],async f=>{
       const link=f.elements.link.value,r=await api('/autofill','POST',{title:'',link});
       await api('/lists/'+pick.value+'/items','POST',{title:r.title||new URL(link).hostname,link,price:r.price,image:r.image,limited:r.limited});f.reset();toast('Added')}):h('p',{textContent:'Create a wishlist first.'}));
+  suggest();
 }
-function deals(){
-  show('deals',h('h1',{textContent:'Deals and coupons'}),h('p',{textContent:'These open the store’s own deals page, or a web search for coupons. Aprycol doesn’t check the codes.'}),
-    h('div',{className:'tiles'},out('Amazon deals','https://www.amazon.com/deals'),out('Walmart deals','https://www.walmart.com/shop/deals'),out('eBay deals','https://www.ebay.com/deals'),
-      ...['Target','Best Buy','Etsy','Sephora','Ulta','Lululemon','White Fox'].map(n=>out(n+' coupons','https://www.google.com/search?q='+encodeURIComponent(n+' coupon code')))));
+function pin(name,tag,sub,image,...more){
+  const top=image?h('img',{src:image,alt:'',className:'pin-img',loading:'lazy',referrerPolicy:'no-referrer'}):h('div',{className:'pin-art',textContent:name[0]});
+  if(!image){top.style.background=tint(name);top.style.height=(90+[...name].reduce((n,c)=>n+c.charCodeAt(0),0)%90)+'px'}
+  return h('div',{className:'pin'},top,h('span',{className:'off',textContent:tag}),h('strong',{textContent:name}),sub&&h('p',{textContent:sub}),...more.filter(Boolean));
 }
-const ICONS={Library:'M4 5h4v14H4zM10 5h4v14h-4zM16 6l4-1 2 13-4 1z',Find:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',Deals:'M3 12l9-9h8v8l-9 9zM16 8h.01',Friends:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-8 14-8 14 0M17 4a4 4 0 0 1 0 7M18 15c3 1 4 3 4 6',Chat:'M4 5h16v11H9l-5 4z'};
+const dealPin=(d,store)=>pin(d.name,d.discount,[store,d.price,d.code&&'Code: '+d.code].filter(Boolean).join(' · '),d.image,
+  h('a',{className:'tile',textContent:'Shop deal',href:d.link,target:'_blank',rel:'noopener noreferrer'}),
+  d.code&&btn('Copy code',async()=>{await navigator.clipboard.writeText(d.code);toast('Code copied')}));
+const find=async n=>{const r=await api('/storedeals','POST',{domain:domain(n)});return Array.isArray(r)?r:[]};
+const POPULAR=['White Fox','Glossier','Jacknjellify','Edikted','Amazon','Target','Walmart','Best Buy','Ulta','Sephora','Old Navy','Kohls','Nike','LEGO','Lululemon','Princess Polly'];
+async function store(n){
+  const feed=h('div',{className:'pins'}),note=h('p',{textContent:'Looking for deals…'});
+  show('store'+n,h('div',{className:'chips'},logo(n),h('h1',{textContent:n})),note,feed,
+    out('Search the web for '+n+' coupons','https://www.google.com/search?q='+encodeURIComponent(n+' coupon code'),n),btn('All deals',()=>go('deals')));
+  const list=await find(n);feed.replaceChildren(...list.map(d=>dealPin(d,n)));
+  note.textContent=list.length?'Read from the store’s site. Check the price and code at checkout.':'No deals could be read from this store. Some stores block automated visits.';
+}
+async function deals(){
+  const all=await api('/deals').catch(()=>[]),posted=Array.isArray(all)?all:[],feed=h('div',{className:'pins'}),note=h('p'),grid=h('div',{className:'tiles'});
+  const codes=posted.filter(d=>d.code),tick=()=>codes.map(d=>h('a',{className:'tick',href:d.link,target:'_blank',rel:'noopener noreferrer'},logo(d.store),d.store+': '+d.title+' · '+d.code));
+  const names=STORES.map(x=>x[0]).filter(n=>n!=='Google Shopping'),queue=[...new Set([...chosen(),...POPULAR])].filter(n=>domain(n));
+  let at=0;const more=btn('Find more deals',load);
+  async function load(){
+    more.disabled=true;note.textContent='Finding deals…';
+    const batch=(queue.length>at?queue:names).slice(at,at+=8);
+    await Promise.all(batch.map(async n=>{const list=await find(n).catch(()=>[]);if(list.length)ticker(n,list);feed.append(...list.map(d=>dealPin(d,n)))}));
+    more.disabled=false;note.textContent=feed.children.length?'':'Nothing found yet. Try Find more deals, or open a store below.';
+  }
+  const belt=h('div'),ticker=(n,list)=>{for(let i=0;i<2;i++)belt.append(h('a',{className:'tick',href:'#store='+encodeURIComponent(n)},logo(n),n+': '+list.length+(list.some(d=>d.code)?' deals, with codes':' deals')))};
+  belt.append(...tick(),...tick());
+  const search=input('s','Find a store',{type:'search'}),draw=()=>grid.replaceChildren(...names.filter(n=>n.toLowerCase().includes(search.value.toLowerCase())).map(n=>h('button',{type:'button',className:'tile',onclick:()=>go('store='+encodeURIComponent(n))},logo(n),h('small',{textContent:n}))));
+  search.oninput=draw;draw();
+  show('deals',h('h1',{textContent:'Deals and coupons'}),h('div',{className:'ticker'},belt),
+    h('div',{className:'pins'},...posted.filter(d=>!d.code).map(d=>pin(d.title,'On sale',d.store,'',h('a',{className:'tile',textContent:'Shop',href:d.link,target:'_blank',rel:'noopener noreferrer'})))),
+    feed,note,more,h('h2',{textContent:'All stores'}),search,grid);
+  load();
+}
+async function templates(only){
+  const [all,{mine}]=await Promise.all([api('/templates'),api('/lists')]),list=(Array.isArray(all)?all:[]).filter(t=>!only||t.id===only);
+  const pick=h('select',{ariaLabel:'Wishlist'},...mine.map(l=>h('option',{value:l.id,textContent:l.name})));
+  show('templates'+(only||''),h('h1',{textContent:'Wishlist templates'}),
+    !only&&mine.length&&form('Share as template',[h('p',{textContent:'Anyone signed in can see gift names, links and prices, plus your username.'}),pick],async()=>{await api('/templates','POST',{list:pick.value});toast('Shared');await templates()}),
+    h('div',{className:'pins'},...list.map(t=>{const items=JSON.parse(t.items);return pin(t.name,items.length+' gifts','by '+t.by,'',h('p',{textContent:items.slice(0,4).map(i=>i.title).join(', ')}),
+      btn('Use template',async()=>go('list='+(await api('/templates/'+t.id+'/use','POST')).id),'main'),
+      btn('Share',async()=>{await navigator.clipboard.writeText(MAIN+'#template='+t.id);toast('Link copied')}),
+      (t.mine||t.admin)?btn('Delete',async()=>{if(confirm('Delete this template?')){await api('/templates/'+t.id,'DELETE');await templates()}},'quiet'):false)})),
+    !list.length&&h('p',{textContent:'No templates yet.'}),only&&btn('All templates',()=>go('templates')));
+}
+const ICONS={Library:'M4 5h4v14H4zM10 5h4v14h-4zM16 6l4-1 2 13-4 1z',Find:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',Deals:'M3 12l9-9h8v8l-9 9zM16 8h.01',Friends:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-8 14-8 14 0M17 4a4 4 0 0 1 0 7M18 15c3 1 4 3 4 6',Chat:'M4 5h16v11H9l-5 4z',Apps:'M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01'};
 function dock(){
   document.getElementById('dock')?.remove();
   if(!gate||!token)return;
   const now=location.hash.slice(1);
   const item=([t,d])=>{const b=h('button',{type:'button',className:{Library:!now||now.startsWith('list='),Find:now==='ideas',Deals:now==='deals',Friends:now==='friends'}[t]?'on':'',
-    onclick:()=>t==='Chat'?location.assign('https://skychat.aprycol.com'):go({Library:'',Find:'ideas',Deals:'deals',Friends:'friends'}[t])});
+    onclick:()=>t==='Apps'?aprycolApps():t==='Chat'?location.assign('https://skychat.aprycol.com'):go({Library:'',Find:'ideas',Deals:'deals',Friends:'friends'}[t])});
     b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';b.append(t);return b};
   document.body.append(h('div',{id:'dock'},...Object.entries(ICONS).map(item)));
 }
@@ -553,7 +655,7 @@ terms:['Terms of Service',[
 ['Your legal rights','Some places do not allow these limits. Nothing here removes rights that the law says cannot be waived.'],
 ['Changes and closing accounts','We may change the service or these terms, and may remove content or accounts that break them. You can delete your account in Settings.'],...CONTACT]],
 privacy:['Privacy Policy',[
-['What we collect','Your wishlist descriptions, thumbnails, sizes and other extras, your profile picture, your username, your email address or phone number, salted or hashed forms of your password and recovery code (not the originals), your wishlists, gifts, links, photos and claims, which shared lists you open, your friends and family connections, and the date you agreed to these policies. Failed logins are counted to protect accounts. We store your last IP address to enforce bans, your profile name and bio, blocks and reports you make, and administrators can read reports. Reporting a chat message also sends administrators that message and the ones just before it (10 in total). Profiles are private unless you make them public. A parent can create accounts for children under 13 in Aprycol Families. If you sign up with a referral link, the person who shared it can see your username. Aprycol Skychat stores your messages, photos and uploaded files, read receipts, typing activity and when you were last online (you can hide your online status); a family organizer can read the chats of members under 18. We store the browser and device type of each sign-in so you can manage your devices, and an authenticator secret if you turn on 2FA. We store your birthday to check your age and to apply family limits for people under 18; a family organizer can see who is under 18 and set those limits. We keep daily totals of visits, sign-ups and logins by country and region, not linked to your account or IP address. Aprycol administrators can see usernames and email addresses or phone numbers, and can ban accounts.'],
+['What we collect','Your wishlist descriptions, thumbnails, sizes and other extras, your profile picture, your username, your email address or phone number, salted or hashed forms of your password and recovery code (not the originals), your wishlists, gifts, links, photos and claims, which shared lists you open, your friends and family connections, and the date you agreed to these policies. Failed logins are counted to protect accounts. We store your last IP address to enforce bans, your profile name and bio, blocks and reports you make, and administrators can read reports. Reporting a chat message also sends administrators that message and the ones just before it (10 in total). Profiles are private unless you make them public. A parent can create accounts for children under 13 in Aprycol Families. Templates you share show their gift names, links, prices and your username to signed-in users. Gift ideas send your gift names and chosen stores to Cloudflare Workers AI, and store icons load from Google. If you sign up with a referral link, the person who shared it can see your username. Aprycol Skychat stores your messages, photos and uploaded files, read receipts, typing activity and when you were last online (you can hide your online status); a family organizer can read the chats of members under 18. We store the browser and device type of each sign-in so you can manage your devices, and an authenticator secret if you turn on 2FA. We store your birthday to check your age and to apply family limits for people under 18; a family organizer can see who is under 18 and set those limits. We keep daily totals of visits, sign-ups and logins by country and region, not linked to your account or IP address. Aprycol administrators can see usernames and email addresses or phone numbers, and can ban accounts.'],
 ['How we use it','Only to run and protect SmartList. We do not sell your data or show ads.'],
 ['Who can see it','People with an account and your share link see your list, username and gifts. They see whether a gift is claimed. Other people with access can see the username of whoever claimed a gift. SmartList does not show claims to the list’s maker. Guests can view unprotected lists without an account; their guest name stays in their browser.'],
 ['Services we rely on','Cloudflare runs our server and database. GitHub Pages hosts the website. hCaptcha checks that you are human and receives your IP address and browser information. Cloudflare Workers AI processes gift names, links and product page text when you use Fill in the blanks. Photos found that way load from the store’s own site. Google Fonts supplies our font and receives your IP address. Each handles data under its own policy.'],
@@ -619,7 +721,7 @@ const route=run(async()=>{
     nudge();return guestView(new URLSearchParams(location.hash.slice(1)).get('list'));
   }
   const hash=location.hash.slice(1),id=new URLSearchParams(hash).get('list');
-  try{if(hash==='ideas')await ideas();else if(hash==='deals')deals();else if(hash==='profiles')await profiles();else if(hash==='friends')await friends();else if(hash.startsWith('u='))await profile(hash.slice(2));else if(hash==='account')account();else await(id?list(id):home())}
+  try{if(hash==='ideas')await ideas();else if(hash==='deals')await deals();else if(hash.startsWith('store='))await store(decodeURIComponent(hash.slice(6)));else if(hash==='templates'||hash.startsWith('template='))await templates(hash.split('=')[1]);else if(hash==='profiles')await profiles();else if(hash==='friends')await friends();else if(hash.startsWith('u='))await profile(hash.slice(2));else if(hash==='account')account();else await(id?list(id):home())}
   catch(e){if(seen==='contact')return;if(gate&&token)show('error',h('p',{textContent:e.message}),btn('My wishlists',()=>go('')));else throw e}
 });
 let policyOpen=false;
