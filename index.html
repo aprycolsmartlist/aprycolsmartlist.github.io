@@ -167,6 +167,9 @@ body:has(#dock){padding-bottom:86px!important}body:has(#dock) #toast{bottom:96px
 .pin-img{width:100%;border-radius:14px;display:block}.pin-art{border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:2.6rem;color:#17131c;font-weight:700}
 .off{align-self:flex-start;font-size:.75rem;font-weight:700;padding:2px 10px;border-radius:99px;background:linear-gradient(90deg,#f5c6a5,#f2b4c8);color:#17131c}.pin .tile{padding:9px}.pin .mini .tile{width:auto;flex:1;padding:6px}
 .ideas>.pins{grid-column:1/-1}
+main:has(.lane){max-width:none!important}.lane{overflow:hidden;width:100%;flex:none;-webkit-mask:linear-gradient(90deg,#0000,#000 4%,#000 96%,#0000);mask:linear-gradient(90deg,#0000,#000 4%,#000 96%,#0000)}.lane>div{display:flex;gap:10px;width:max-content;will-change:transform}
+.deal{width:130px;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px;border-radius:14px;background:var(--card);border:1px solid var(--edge);color:var(--fg);text-decoration:none;font-size:.75rem}
+.deal>img:not(.slogo){width:100%;height:84px;object-fit:cover;border-radius:9px}.deal>.slogo{width:100%;height:84px;object-fit:contain;padding:20px}.deal strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}.deal small{color:var(--muted);white-space:nowrap;overflow:hidden;max-width:100%}.deal .off{font-size:.66rem;padding:1px 7px}
 </style>
 <script>
 const ICONPATH={Home:'M3 11l9-8 9 8v9h-6v-6H9v6H3z',SmartList:'M4 5h4v14H4zM10 5h4v14h-4zM16 6l4-1 2 13-4 1z',Skychat:'M4 5h16v11H9l-5 4z',Account:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-9 16-9 16 0',Apps:'M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01'};
@@ -487,25 +490,37 @@ async function store(n){
   const list=await find(n);feed.replaceChildren(...list.map(d=>dealPin(d,n)));
   note.textContent=list.length?'Read from the store’s site. Check the price and code at checkout.':'No deals could be read from this store. Some stores block automated visits.';
 }
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const mini=d=>h('a',{className:'deal',href:d.link,target:'_blank',rel:'noopener noreferrer',title:d.name},
+  d.image?h('img',{src:d.image,alt:'',loading:'lazy',referrerPolicy:'no-referrer'}):d.store?logo(d.store):h('span',{className:'slogo',textContent:d.source[0]}),
+  h('span',{className:'off',textContent:d.discount}),h('strong',{textContent:d.name}),h('small',{textContent:(d.store||d.source)+(d.code?' · '+d.code:'')}));
+// Cards drift left; one that leaves the screen moves to the back of its row.
+function marquee(row,speed){
+  let x=0,pause=false;const track=row.firstChild;
+  row.onpointerenter=row.onpointerdown=()=>pause=true;row.onpointerleave=row.onpointercancel=()=>pause=false;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches||document.body.classList.contains('still')){row.style.overflowX='auto';return}
+  (function step(){if(!row.isConnected)return;
+    const first=track.firstElementChild;
+    if(!pause&&first&&track.scrollWidth>row.clientWidth+first.offsetWidth+10){x+=speed;if(x>=first.offsetWidth+10){x-=first.offsetWidth+10;track.append(first)}track.style.transform='translateX('+-x+'px)'}
+    requestAnimationFrame(step)})();
+}
 async function deals(){
-  const all=await api('/deals').catch(()=>[]),posted=Array.isArray(all)?all:[],feed=h('div',{className:'pins'}),note=h('p'),grid=h('div',{className:'tiles'});
-  const codes=posted.filter(d=>d.code),tick=()=>codes.map(d=>h('a',{className:'tick',href:d.link,target:'_blank',rel:'noopener noreferrer'},logo(d.store),d.store+': '+d.title+' · '+d.code));
-  const names=STORES.map(x=>x[0]).filter(n=>n!=='Google Shopping'),queue=[...new Set([...chosen(),...POPULAR])].filter(n=>domain(n));
-  let at=0;const more=btn('Find more deals',load);
-  async function load(){
-    more.disabled=true;note.textContent='Finding deals…';
-    const batch=(queue.length>at?queue:names).slice(at,at+=8);
-    await Promise.all(batch.map(async n=>{const list=await find(n).catch(()=>[]);if(list.length)ticker(n,list);feed.append(...list.map(d=>dealPin(d,n)))}));
-    more.disabled=false;note.textContent=feed.children.length?'':'Nothing found yet. Try Find more deals, or open a store below.';
-  }
-  const belt=h('div'),ticker=(n,list)=>{for(let i=0;i<2;i++)belt.append(h('a',{className:'tick',href:'#store='+encodeURIComponent(n)},logo(n),n+': '+list.length+(list.some(d=>d.code)?' deals, with codes':' deals')))};
-  belt.append(...tick(),...tick());
+  const rows=[0,1,2].map(()=>h('div',{className:'lane'},h('div'))),note=h('p',{textContent:'Loading deals…'}),grid=h('div',{className:'tiles'});
+  const names=STORES.map(x=>x[0]).filter(n=>n!=='Google Shopping');let count=0,next=0;
+  const add=list=>{for(const d of shuffle(list)){const track=rows[count++%3].firstChild,kids=track.children;track.insertBefore(mini(d),kids[2+Math.floor(Math.random()*Math.max(0,kids.length-2))]||null)}};
   const search=input('s','Find a store',{type:'search'}),draw=()=>grid.replaceChildren(...names.filter(n=>n.toLowerCase().includes(search.value.toLowerCase())).map(n=>h('button',{type:'button',className:'tile',onclick:()=>go('store='+encodeURIComponent(n))},logo(n),h('small',{textContent:n}))));
   search.oninput=draw;draw();
-  show('deals',h('h1',{textContent:'Deals and coupons'}),h('div',{className:'ticker'},belt),
-    h('div',{className:'pins'},...posted.filter(d=>!d.code).map(d=>pin(d.title,'On sale',d.store,'',h('a',{className:'tile',textContent:'Shop',href:d.link,target:'_blank',rel:'noopener noreferrer'})))),
-    feed,note,more,h('h2',{textContent:'All stores'}),search,grid);
-  load();
+  show('deals',h('h1',{textContent:'Deals and coupons'}),note,...rows,h('p',{textContent:'Read from store sites and public deal feeds. Check prices and codes at checkout.'}),h('h2',{textContent:'All stores'}),search,grid);
+  rows.forEach((r,i)=>marquee(r,[.35,.25,.3][i]));
+  const [posted,saved]=await Promise.all([api('/deals').catch(()=>[]),api('/founddeals').catch(()=>({}))]);
+  const done=new Set((saved.cached||[]).map(c=>c.domain)),nameOf=dom=>names.find(n=>domain(n)===dom);
+  add([...[].concat(posted||[]).filter(d=>d.title).map(d=>({name:d.title,link:d.link,store:d.store,code:d.code,discount:d.code?'Coupon':'Sale'})),
+    ...(saved.cached||[]).flatMap(c=>c.deals.map(d=>({...d,store:nameOf(c.domain)||c.domain}))),...(saved.feeds||[])]);
+  const todo=shuffle(names.filter(n=>domain(n)&&!done.has(domain(n))));
+  const status=()=>note.textContent=next<todo.length?'Checking every store: '+(names.length-todo.length+next)+' of '+names.length+' · '+count+' deals':count?count+' deals':'No deals could be read right now.';
+  // Four stores at a time, only while this page is open.
+  await Promise.all([0,1,2,3].map(async()=>{while(next<todo.length&&rows[0].isConnected){const n=todo[next++];const list=await find(n).catch(()=>[]);add(list.map(d=>({...d,store:n})));status()}}));
+  status();
 }
 async function templates(only){
   const [all,{mine}]=await Promise.all([api('/templates'),api('/lists')]),list=(Array.isArray(all)?all:[]).filter(t=>!only||t.id===only);
@@ -595,7 +610,8 @@ const mark=name=>{const b=BADGES[name]||{};return [b.verified&&!b.admin&&h('span
 const memberFor=since=>{const t=Date.parse(since);if(!t)return false;
   const days=Math.max(0,Math.floor((Date.now()-t)/864e5)),n=(x,u)=>x+' '+u+(x===1?'':'s');
   return h('p',{textContent:'Member for '+(days<1?'less than a day':days<31?n(days,'day'):days<365?n(Math.floor(days/30.44),'month'):n(Math.floor(days/365.25),'year'))})};
-const face=p=>p.avatar?h('img',{src:p.avatar,alt:'',className:'face'}):h('span',{className:'face',textContent:p.name[0].toUpperCase()});
+const DEFAULT_PFP='data:image/jpeg;base64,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';
+const face=p=>h('img',{src:p.avatar||DEFAULT_PFP,alt:'',className:'face'});
 const person=(p,note,...buttons)=>h('div',{className:'opt'},h('span',{className:'who'},face(p),p.name,...mark(p.name),note?' · '+note:''),h('span',{className:'chips'},...buttons));
 const social=(action,body,done)=>async()=>{await api('/social/'+action,'POST',body);await done()};
 const askName=(label,action,done)=>form(label,[input('username','Their username',{required:true,maxLength:30})],async f=>{await api('/social/'+action,'POST',{username:f.elements.username.value});toast('Sent');await done()});
