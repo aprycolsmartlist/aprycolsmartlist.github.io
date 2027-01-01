@@ -170,6 +170,7 @@ body:has(#dock){padding-bottom:86px!important}body:has(#dock) #toast{bottom:96px
 main:has(.lane){max-width:none!important}.lane{overflow:hidden;width:100%;flex:none;-webkit-mask:linear-gradient(90deg,#0000,#000 4%,#000 96%,#0000);mask:linear-gradient(90deg,#0000,#000 4%,#000 96%,#0000)}.lane>div{display:flex;gap:10px;width:max-content;will-change:transform}
 .deal{width:130px;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px;border-radius:14px;background:var(--card);border:1px solid var(--edge);color:var(--fg);text-decoration:none;font-size:.75rem}
 .deal>img:not(.slogo){width:100%;height:84px;object-fit:cover;border-radius:9px}.deal>.slogo{width:100%;height:84px;object-fit:contain;padding:20px}.deal strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}.deal small{color:var(--muted);white-space:nowrap;overflow:hidden;max-width:100%}.deal .off{font-size:.66rem;padding:1px 7px}
+.embed{width:min(960px,96vw);max-width:96vw;height:90dvh}.embed iframe{flex:1;width:100%;border:1px solid var(--edge);border-radius:10px;background:#fff}.embed .chips{align-items:center;justify-content:space-between}.total{font-weight:700;color:var(--fg)}
 </style>
 <script>
 const ICONPATH={Home:'M3 11l9-8 9 8v9h-6v-6H9v6H3z',SmartList:'M4 5h4v14H4zM10 5h4v14h-4zM16 6l4-1 2 13-4 1z',Skychat:'M4 5h16v11H9l-5 4z',Account:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-9 16-9 16 0',Apps:'M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01'};
@@ -318,7 +319,7 @@ async function home(){
   show('home',h('h1',{textContent:'Your library'}),
     h('div',{className:'shelf'},...mine.map(book),slot(btn('+ New wishlist',()=>d.showModal(),'book new'))),
     shared.length&&h('h2',{textContent:'Shared with you'}),shared.length&&h('div',{className:'shelf'},...shared.map(book)),
-    circle.length&&h('h2',{textContent:'From friends and family'}),circle.length&&h('div',{className:'shelf'},...circle.map(book)),btn('Friends',()=>go('friends')),btn('Wishlist templates',()=>go('templates')),d);
+    circle.length&&h('h2',{textContent:'From friends and family'}),circle.length&&h('div',{className:'shelf'},...circle.map(book)),btn('Friends',()=>go('friends')),btn('Wishlist templates',()=>go('templates')),btn('Gift exchange',()=>go('exchange')),d);
 }
 const shrink=async file=>{
   const b=await createImageBitmap(file),s=Math.min(1,800/Math.max(b.width,b.height)),c=h('canvas',{width:b.width*s,height:b.height*s}),x=c.getContext('2d');
@@ -372,7 +373,8 @@ async function list(id){
         :btn('Claim gift',act('/items/'+i.id+'/claim','POST','It’s yours to give 🎁'),'main'));
     });
     body=[d.items.length>1&&sort,used.length>1&&chips(['',...used],'cat',n=>n||'All'),h('div',{className:'gifts'},...cards),
-      !cards.length&&h('p',{textContent:d.owner?'Add your first gift above.':'No gifts yet.'})];
+      !cards.length&&h('p',{textContent:d.owner?'Add your first gift above.':'No gifts yet.'}),
+      d.items.length>0&&h('p',{className:'total',textContent:'List total: about $'+d.items.reduce((n,i)=>n+(parseFloat(String(i.price||'').replace(/[^\d.]/g,''))||0),0).toFixed(2)})];
   }
   if(d.owner){
     let found='',editing=null;
@@ -442,11 +444,24 @@ const prefs=()=>{
 };
 const STORES=[['Amazon','https://www.amazon.com/s?k='],['Walmart','https://www.walmart.com/search?q='],['Target','https://www.target.com/s?searchTerm='],['eBay','https://www.ebay.com/sch/i.html?_nkw='],['Etsy','https://www.etsy.com/search?q='],['Best Buy','https://www.bestbuy.com/site/searchpage.jsp?st='],['Sephora','https://www.sephora.com/search?keyword='],['Ulta','https://www.ulta.com/search?search='],['Lululemon','https://shop.lululemon.com/search?Ntt='],['Barnes & Noble','https://www.barnesandnoble.com/s/'],['Google Shopping','https://www.google.com/search?tbm=shop&q=']];
 const host=u=>new URL(u).hostname;
-for(const e of "Costco,costco;Sam's Club,samsclub;Kohl's,kohls;Macy's,macys;Nordstrom,nordstrom;JCPenney,jcpenney;Dillard's,dillards;Bloomingdale's,bloomingdales;TJ Maxx,tjmaxx.tjx;Marshalls,marshalls;Ross,rossstores;Five Below,fivebelow;Dollar Tree,dollartree;Meijer,meijer;Home Depot,homedepot;Lowe's,lowes;IKEA,ikea;Wayfair,wayfair;West Elm,westelm;Pottery Barn,potterybarn;Crate & Barrel,crateandbarrel;HomeGoods,homegoods;Williams Sonoma,williams-sonoma;Container Store,containerstore;Apple,apple;Samsung,samsung;Microsoft,microsoft;B&H,bhphotovideo;Newegg,newegg;Micro Center,microcenter;GameStop,gamestop;Nintendo,nintendo;PlayStation,playstation;Steam,store.steampowered;Razer,razer;Logitech,logitech;Sony,electronics.sony;Bose,bose;LEGO,lego;American Girl,americangirl;Build-A-Bear,buildabear;Toys R Us,toysrus;Hot Topic,hottopic;BoxLunch,boxlunch;Spencer's,spencersonline;Nike,nike;Adidas,adidas;Puma,puma;New Balance,newbalance;Converse,converse;Vans,vans;Foot Locker,footlocker;DSW,dsw;Crocs,crocs;UGG,ugg;Under Armour,underarmour;Dick's,dickssportinggoods;REI,rei;Patagonia,patagonia;The North Face,thenorthface;Columbia,columbia;Gap,gap;Old Navy,oldnavy.gap;Banana Republic,bananarepublic.gap;H&M,www2.hm;Zara,zara;Uniqlo,uniqlo;Urban Outfitters,urbanoutfitters;Anthropologie,anthropologie;Free People,freepeople;American Eagle,ae;Aerie,aerie;Hollister,hollisterco;Abercrombie,abercrombie;PacSun,pacsun;Aritzia,aritzia;Brandy Melville,brandymelville;Edikted,edikted;Princess Polly,princesspolly;Shein,shein;ASOS,asos;Revolve,revolve;Levi's,levi;Bath & Body Works,bathandbodyworks;Victoria's Secret,victoriassecret;Glossier,glossier;Lush,lush;Kiehl's,kiehls;Pandora,pandora;Kay,kay;Claire's,claires;Michaels,michaels;Joann,joann;Blick,dickblick;Staples,staples;Office Depot,officedepot;Books-A-Million,booksamillion;Chewy,chewy;Petco,petco;PetSmart,petsmart;Zappos,zappos;Temu,temu;Jacknjellify,shop.jacknjellify;Object Show,objectshow".split(';')){const [n,d]=e.split(',');const dom=(d.split('.').length>1&&d!=='tjmaxx.tjx'?d:d==='tjmaxx.tjx'?'tjmaxx.tjx':d)+'.com';if(!STORES.some(x=>x[0]===n))STORES.push([n,'https://www.google.com/search?q=site%3A'+dom+'+',dom])}
+for(const e of "Costco,costco;Sam's Club,samsclub;Kohl's,kohls;Macy's,macys;Nordstrom,nordstrom;JCPenney,jcpenney;Dillard's,dillards;Bloomingdale's,bloomingdales;TJ Maxx,tjmaxx.tjx;Marshalls,marshalls;Ross,rossstores;Five Below,fivebelow;Dollar Tree,dollartree;Meijer,meijer;Home Depot,homedepot;Lowe's,lowes;IKEA,ikea;Wayfair,wayfair;West Elm,westelm;Pottery Barn,potterybarn;Crate & Barrel,crateandbarrel;HomeGoods,homegoods;Williams Sonoma,williams-sonoma;Container Store,containerstore;Apple,apple;Samsung,samsung;Microsoft,microsoft;B&H,bhphotovideo;Newegg,newegg;Micro Center,microcenter;GameStop,gamestop;Nintendo,nintendo;PlayStation,playstation;Steam,store.steampowered;Razer,razer;Logitech,logitech;Sony,electronics.sony;Bose,bose;LEGO,lego;American Girl,americangirl;Build-A-Bear,buildabear;Toys R Us,toysrus;Hot Topic,hottopic;BoxLunch,boxlunch;Spencer's,spencersonline;Nike,nike;Adidas,adidas;Puma,puma;New Balance,newbalance;Converse,converse;Vans,vans;Foot Locker,footlocker;DSW,dsw;Crocs,crocs;UGG,ugg;Under Armour,underarmour;Dick's,dickssportinggoods;REI,rei;Patagonia,patagonia;The North Face,thenorthface;Columbia,columbia;Gap,gap;Old Navy,oldnavy.gap;Banana Republic,bananarepublic.gap;H&M,www2.hm;Zara,zara;Uniqlo,uniqlo;Urban Outfitters,urbanoutfitters;Anthropologie,anthropologie;Free People,freepeople;American Eagle,ae;Aerie,aerie;Hollister,hollisterco;Abercrombie,abercrombie;PacSun,pacsun;Aritzia,aritzia;Brandy Melville,brandymelville;Edikted,edikted;Princess Polly,princesspolly;Shein,shein;ASOS,asos;Revolve,revolve;Levi's,levi;Bath & Body Works,bathandbodyworks;Victoria's Secret,victoriassecret;Glossier,glossier;Lush,lush;Kiehl's,kiehls;Pandora,pandora;Kay,kay;Claire's,claires;Michaels,michaels;Joann,joann;Blick,dickblick;Staples,staples;Office Depot,officedepot;Books-A-Million,booksamillion;Chewy,chewy;Petco,petco;PetSmart,petsmart;Zappos,zappos;Temu,temu;Jacknjellify,shop.jacknjellify;Object Show,objectshow;Vineyard Vines,vineyardvines;Garage,garageclothing".split(';')){const [n,d]=e.split(',');const dom=(d.split('.').length>1&&d!=='tjmaxx.tjx'?d:d==='tjmaxx.tjx'?'tjmaxx.tjx':d)+'.com';if(!STORES.some(x=>x[0]===n))STORES.push([n,'https://www.google.com/search?q=site%3A'+dom+'+',dom])}
 const domain=n=>{const x=STORES.find(x=>x[0].toLowerCase()===n.toLowerCase());return x?(x[2]||(x[0]==='Google Shopping'?'google.com':host(x[1]))):''};
 const logo=n=>{const d=domain(n);return d?h('img',{src:'https://www.google.com/s2/favicons?sz=64&domain='+d,alt:'',className:'slogo',loading:'lazy',onerror:e=>e.target.replaceWith(h('span',{className:'slogo',textContent:n[0]}))}):h('span',{className:'slogo',textContent:n[0]})};
 const out=(t,href,store=t)=>h('a',{className:'tile',href,target:'_blank',rel:'noopener noreferrer',title:t},logo(store),h('small',{textContent:t}));
 const chosen=()=>JSON.parse(get(localStorage,'stores')||'[]');
+function embed(name,url){
+  const d=h('dialog',{className:'embed'},h('div',{className:'chips'},h('strong',{textContent:name}),h('a',{className:'tile',href:url,target:'_blank',rel:'noopener noreferrer',textContent:'Open in new tab'}),btn('Close',()=>d.remove())),
+    h('p',{textContent:'Blank or refused? Many stores don’t allow embedding. Use Open in new tab.'}),h('iframe',{src:url,title:name,sandbox:'allow-scripts allow-same-origin allow-forms allow-popups',referrerPolicy:'no-referrer'}));
+  d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+}
+function productSearch(mine){
+  const out_=h('div',{className:'pins'}),store_=h('select',{ariaLabel:'Store'},...STORES.filter(x=>x[0]!=='Google Shopping').map(x=>h('option',{textContent:x[0]}))),to=h('select',{ariaLabel:'Wishlist'},...mine.map(l=>h('option',{value:l.id,textContent:l.name})));
+  store_.value='White Fox';
+  return [h('h2',{textContent:'Search inside a store'}),form('Find products',[store_,input('term','Product',{type:'search',required:true})],async f=>{
+    const n=store_.value,term=f.elements.term.value,st=STORES.find(x=>x[0]===n),found=await api('/storesearch','POST',{domain:domain(n),q:term});
+    out_.replaceChildren(...(Array.isArray(found)?found:[]).map(p=>pin(p.title,p.price||n,n,p.image,mine.length&&btn('+ Add to wishlist',async()=>{await api('/lists/'+to.value+'/items','POST',{title:p.title,link:p.link,price:p.price,image:p.image});toast('Added')},'main'))));
+    if(!out_.children.length){toast('This store doesn’t share its products. Showing its site instead.');embed(n,st[1]+encodeURIComponent(term))}}),mine.length&&h('label',{},'Add to',to),out_].filter(Boolean);
+}
 async function ideas(){
   const {mine}=await api('/lists'),results=h('div',{className:'tiles'}),box=h('div',{className:'ideas'});
   const select=()=>h('select',{ariaLabel:'Wishlist'},...mine.map(l=>h('option',{value:l.id,textContent:l.name}))),pick=select();
@@ -466,7 +481,7 @@ async function ideas(){
         h('div',{className:'chips'},btn('New ideas',suggest),btn('Choose stores',picker)))}
     catch(e){box.replaceChildren(h('p',{textContent:e.message}),btn('Try again',suggest),btn('Choose stores',picker))}
   }
-  show('ideas',h('h1',{textContent:'Ideas for you'}),box,h('h2',{textContent:'Search '+STORES.length+' stores'}),
+  show('ideas',h('h1',{textContent:'Ideas for you'}),box,...productSearch(mine),h('h2',{textContent:'Search '+STORES.length+' stores'}),
     form('Search',[input('q','What are you looking for?',{type:'search',required:true})],async f=>results.replaceChildren(...STORES.map(([n,u])=>out(n,u+encodeURIComponent(f.elements.q.value))))),results,
     h('h2',{textContent:'Quick add'}),mine.length?form('Add to wishlist',[input('link','Paste a product link',{type:'url',required:true}),pick],async f=>{
       const link=f.elements.link.value,r=await api('/autofill','POST',{title:'',link});
@@ -522,11 +537,25 @@ async function deals(){
   await Promise.all([0,1,2,3].map(async()=>{while(next<todo.length&&rows[0].isConnected){const n=todo[next++];const list=await find(n).catch(()=>[]);add(list.map(d=>({...d,store:n})));status()}}));
   status();
 }
+const PICKS={'Birthday':['Wireless headphones','Favorite snack box','Board game','Hoodie','Gift card'],'College dorm':['Twin XL sheets','Desk lamp','Mini fridge','Shower caddy','Power strip'],'New apartment':['Cookware set','Bath towels','Vacuum','Coffee maker','Tool kit'],
+  'Holiday stocking':['Fuzzy socks','Lip balm','Puzzle','Hot cocoa kit','Phone stand'],'Back to school':['Backpack','Water bottle','Planner','Calculator','Pencil case'],'New baby':['Diapers','Swaddle blankets','Baby monitor','Bottles','Board books']};
+function exchange(){
+  const result=h('div',{className:'ideas'}),names=h('textarea',{placeholder:'One name per line',rows:6,ariaLabel:'Names'});
+  show('exchange',h('h1',{textContent:'Gift exchange'}),h('p',{textContent:'Draw names, then send each person their own secret link.'}),names,
+    btn('Draw names',()=>{const p=shuffle([...new Set(names.value.split('\n').map(x=>x.trim()).filter(Boolean))]);if(p.length<3)throw Error('Add at least 3 different names.');
+      result.replaceChildren(...p.map((g,i)=>btn('Copy '+g+'’s link',async()=>{await navigator.clipboard.writeText(MAIN+'#draw='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify([g,p[(i+1)%p.length]]))))));toast('Send this only to '+g)})))},'main'),result,btn('Back',()=>go('')));
+}
+function draw(code){
+  let pair;try{pair=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(code)))))}catch{throw Error('That link isn’t complete.')}
+  show('draw',h('h1',{textContent:'Hi '+pair[0]+'!'}),h('p',{textContent:'You’re buying a gift for:'}),h('h2',{textContent:'🎁 '+pair[1]}),btn('Open SmartList',()=>go(''),'main'));
+}
 async function templates(only){
   const [all,{mine}]=await Promise.all([api('/templates'),api('/lists')]),list=(Array.isArray(all)?all:[]).filter(t=>!only||t.id===only);
   const pick=h('select',{ariaLabel:'Wishlist'},...mine.map(l=>h('option',{value:l.id,textContent:l.name})));
   show('templates'+(only||''),h('h1',{textContent:'Wishlist templates'}),
     !only&&mine.length&&form('Share as template',[h('p',{textContent:'Anyone signed in can see gift names, links and prices, plus your username.'}),pick],async()=>{await api('/templates','POST',{list:pick.value});toast('Shared');await templates()}),
+    !only&&h('h2',{textContent:'Aprycol picks'}),!only&&h('div',{className:'pins'},...Object.entries(PICKS).map(([name,items])=>pin(name,items.length+' gifts','by Aprycol','',h('p',{textContent:items.join(', ')}),btn('Use template',async()=>{
+      const {id}=await api('/lists','POST',{name});for(const title of items)await api('/lists/'+id+'/items','POST',{title});go('list='+id)},'main')))),!only&&h('h2',{textContent:'From the community'}),
     h('div',{className:'pins'},...list.map(t=>{const items=JSON.parse(t.items);return pin(t.name,items.length+' gifts','by '+t.by,'',h('p',{textContent:items.slice(0,4).map(i=>i.title).join(', ')}),
       btn('Use template',async()=>go('list='+(await api('/templates/'+t.id+'/use','POST')).id),'main'),
       btn('Share',async()=>{await navigator.clipboard.writeText(MAIN+'#template='+t.id);toast('Link copied')}),
@@ -536,7 +565,7 @@ async function templates(only){
 const ICONS={Library:'M4 5h4v14H4zM10 5h4v14h-4zM16 6l4-1 2 13-4 1z',Find:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',Deals:'M3 12l9-9h8v8l-9 9zM16 8h.01',Friends:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-8 14-8 14 0M17 4a4 4 0 0 1 0 7M18 15c3 1 4 3 4 6',Chat:'M4 5h16v11H9l-5 4z',Apps:'M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01'};
 function dock(){
   document.getElementById('dock')?.remove();
-  if(!gate||!token)return;
+  if(!gate||!token){document.body.append(h('div',{id:'dock'},...Object.keys(ICONPATH).map(n=>{const b=icon(n,ICONPATH[n]);if(n==='SmartList')b.className='on';b.onclick=()=>n==='Apps'?aprycolApps():location.assign(APPURL[n]);return b})));return}
   const now=location.hash.slice(1);
   const item=([t,d])=>{const b=h('button',{type:'button',className:{Library:!now||now.startsWith('list='),Find:now==='ideas',Deals:now==='deals',Friends:now==='friends'}[t]?'on':'',
     onclick:()=>t==='Apps'?aprycolApps():t==='Chat'?location.assign('https://skychat.aprycol.com'):go({Library:'',Find:'ideas',Deals:'deals',Friends:'friends'}[t])});
@@ -737,7 +766,7 @@ const route=run(async()=>{
     nudge();return guestView(new URLSearchParams(location.hash.slice(1)).get('list'));
   }
   const hash=location.hash.slice(1),id=new URLSearchParams(hash).get('list');
-  try{if(hash==='ideas')await ideas();else if(hash==='deals')await deals();else if(hash.startsWith('store='))await store(decodeURIComponent(hash.slice(6)));else if(hash==='templates'||hash.startsWith('template='))await templates(hash.split('=')[1]);else if(hash==='profiles')await profiles();else if(hash==='friends')await friends();else if(hash.startsWith('u='))await profile(hash.slice(2));else if(hash==='account')account();else await(id?list(id):home())}
+  try{if(hash==='ideas')await ideas();else if(hash==='deals')await deals();else if(hash==='exchange')exchange();else if(hash.startsWith('draw='))draw(hash.slice(5));else if(hash.startsWith('store='))await store(decodeURIComponent(hash.slice(6)));else if(hash==='templates'||hash.startsWith('template='))await templates(hash.split('=')[1]);else if(hash==='profiles')await profiles();else if(hash==='friends')await friends();else if(hash.startsWith('u='))await profile(hash.slice(2));else if(hash==='account')account();else await(id?list(id):home())}
   catch(e){if(seen==='contact')return;if(gate&&token)show('error',h('p',{textContent:e.message}),btn('My wishlists',()=>go('')));else throw e}
 });
 let policyOpen=false;
